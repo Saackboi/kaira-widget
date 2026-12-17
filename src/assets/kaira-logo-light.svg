@@ -5,7 +5,7 @@
     </style>
     <linearGradient id="gradLight" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="30%" stop-color="#1a1a1a"/>
-      <stop offset="100%" stop-color="#8b7355"/>
+      <stop offset="100%" stop-color="#306299"/>
     </linearGradient>
   </defs>
   <rect width="600" height="160" fill="#fafaf8" rx="8"/>
