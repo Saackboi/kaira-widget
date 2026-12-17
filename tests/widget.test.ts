@@ -363,3 +363,66 @@ describe('Strict CSP compatibility', () => {
     }
   });
 });
+
+describe('Vision filter composition and isolation', () => {
+  it('composes darkContrast, contrast, and monochrome deterministically on #kaira-filter-overlay without filtering html', () => {
+    const root = getWidgetRoot()!;
+    const contrastTile = root.querySelector('[data-control="contrast"]') as HTMLButtonElement;
+    const darkTile = root.querySelector('[data-control="darkContrast"]') as HTMLButtonElement;
+    const monoTile = root.querySelector('[data-control="monochrome"]') as HTMLButtonElement;
+    const resetBtn = root.querySelector('.kw-reset') as HTMLButtonElement;
+
+    resetBtn.click();
+
+    // Enable in one order: contrast -> darkContrast -> monochrome
+    contrastTile.click();
+    darkTile.click();
+    monoTile.click();
+
+    const overlay = document.getElementById('kaira-filter-overlay') as HTMLDivElement | null;
+    expect(overlay).not.toBeNull();
+    expect(overlay!.style.display).toBe('block');
+    expect(overlay!.style.backdropFilter).toBe('invert(1) hue-rotate(180deg) contrast(1.5) grayscale(1)');
+    expect(document.documentElement.style.filter).toBe('');
+    expect(document.documentElement.classList.contains('kaira-dark-contrast')).toBe(true);
+
+    // Toggle off and re-enable in reverse order: monochrome -> darkContrast -> contrast
+    resetBtn.click();
+    expect(overlay!.style.display).toBe('none');
+    expect(overlay!.style.backdropFilter).toBe('');
+
+    monoTile.click();
+    darkTile.click();
+    contrastTile.click();
+    expect(overlay!.style.backdropFilter).toBe('invert(1) hue-rotate(180deg) contrast(1.5) grayscale(1)');
+
+    resetBtn.click();
+  });
+
+  it('enforces mutual exclusivity between monochrome and saturation with synced tile UI', () => {
+    const root = getWidgetRoot()!;
+    const monoTile = root.querySelector('[data-control="monochrome"]') as HTMLButtonElement;
+    const satTile = root.querySelector('[data-control="saturation"]') as HTMLButtonElement;
+    const resetBtn = root.querySelector('.kw-reset') as HTMLButtonElement;
+
+    resetBtn.click();
+
+    // Enable saturation Low, then turn on monochrome -> saturation must turn Off
+    satTile.click();
+    expect(satTile.getAttribute('aria-label')).toBe('Saturation: Low');
+    monoTile.click();
+    expect(monoTile.getAttribute('aria-pressed')).toBe('true');
+    expect(satTile.getAttribute('aria-label')).toBe('Saturation: Off');
+    expect(document.documentElement.classList.contains('kaira-saturation-low')).toBe(false);
+    expect(document.getElementById('kaira-filter-overlay')!.style.backdropFilter).toBe('grayscale(1)');
+
+    // Cycle saturation to Low -> monochrome must turn Off
+    satTile.click();
+    expect(satTile.getAttribute('aria-label')).toBe('Saturation: Low');
+    expect(monoTile.getAttribute('aria-pressed')).toBe('false');
+    expect(document.documentElement.classList.contains('kaira-monochrome')).toBe(false);
+    expect(document.getElementById('kaira-filter-overlay')!.style.backdropFilter).toBe('saturate(0.3)');
+
+    resetBtn.click();
+  });
+});

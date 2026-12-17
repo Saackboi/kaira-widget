@@ -73,6 +73,7 @@ export interface ElementCache {
   textSizeDisplay: HTMLSpanElement | null;
   guideHandler: ((e: MouseEvent) => void) | null;
   focusOverlay: HTMLDivElement | null;
+  filterOverlay: HTMLDivElement | null;
   focusHandler: ((e: FocusEvent) => void) | null;
   blurHandler: ((e: FocusEvent) => void) | null;
 }
@@ -111,6 +112,7 @@ export const el: ElementCache = {
   textSizeDisplay: null,
   guideHandler: null,
   focusOverlay: null,
+  filterOverlay: null,
   focusHandler: null,
   blurHandler: null,
 };
