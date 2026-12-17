@@ -1,10 +1,11 @@
 // One-click accessibility profiles. Logic only — visual layer: styles.css + templates.ts.
 
-import { pref, el, savePrefs } from '../state';
+import { pref, savePrefs } from '../state';
 import { register, registry } from './base';
 import { applyTextSize } from './text-size';
 import { LANG } from '../lang';
 import { profileTileHTML } from '../ui/templates';
+import { syncTileStates } from '../ui/section';
 
 interface Profile {
   id: string;
@@ -45,41 +46,6 @@ const profiles: Profile[] = [
   },
 ];
 
-// Highlight the active profile tile.
-function updateProfileTiles(): void {
-  if (!el.container) return;
-  el.container.querySelectorAll('.kw-prof-tile').forEach((t) => {
-    const el = t as HTMLElement;
-    el.classList.toggle('is-on', el.dataset.profile === pref.activeProfile);
-  });
-}
-
-// Sync all registered control tiles to match current pref state.
-function syncTiles(): void {
-  for (const control of registry) {
-    if (!el.container) continue;
-    const tile = el.container.querySelector(`[data-control="${control.id}"]`) as HTMLElement | null;
-    if (!tile) continue;
-    const key = control.id as keyof typeof pref;
-    const val = pref[key];
-    const active = control.type === 'cycle'
-      ? val !== 'off'
-      : val === true || (typeof val === 'number' && val > 0);
-    tile.classList.toggle('is-on', active);
-    const badge = tile.querySelector('.kw-tile-badge');
-    if (!badge) continue;
-    badge.classList.toggle('is-on', active);
-    if (control.type === 'cycle') {
-      badge.textContent = String(val).charAt(0).toUpperCase() + String(val).slice(1);
-    } else if (typeof val === 'number' && val > 0) {
-      badge.textContent = `Nv ${val}`;
-    } else {
-      badge.textContent = active ? 'On' : 'Off';
-    }
-  }
-  updateProfileTiles();
-}
-
 // Disables every control and clears the active profile.
 function resetAll(): void {
   const p = pref as unknown as Record<string, unknown>;
@@ -95,7 +61,7 @@ function resetAll(): void {
     if (control.syncUI && control.type !== 'cycle') control.syncUI();
   }
   applyTextSize(0);
-  syncTiles();
+  syncTileStates();
   savePrefs();
 }
 
@@ -117,11 +83,14 @@ function applyProfile(profile: Profile): void {
         (pref as unknown as Record<string, number>)[control.id] = val;
         if (control.id === 'textSize') applyTextSize(val);
       } else { control.apply(val); }
-    } else { control.apply(false); }
+    } else {
+      if (control.id === 'textSize') applyTextSize(0);
+      else control.apply(false);
+    }
     if (control.syncUI && control.type !== 'cycle') control.syncUI();
   }
   pref.activeProfile = profile.id;
-  syncTiles();
+  syncTileStates();
   savePrefs();
 }
 
@@ -133,15 +102,16 @@ register({
   type: 'custom',
   apply() {},
   buildUI() {
-    const container = document.createElement('div');
+    const container = document.createElement('section');
 
     // Profiles header.
     const hdr = document.createElement('div');
     hdr.className = 'kw-prof-hdr';
     const hIcon = document.createElement('span');
     hIcon.className = 'kw-prof-hdr-icon';
-    hIcon.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v2"/><path d="M12 21v2"/><path d="M4.22 4.22l1.42 1.42"/><path d="M18.36 18.36l1.42 1.42"/><path d="M1 12h2"/><path d="M21 12h2"/><path d="M4.22 19.78l1.42-1.42"/><path d="M18.36 5.64l1.42-1.42"/></svg>';
-    const hTitle = document.createElement('span');
+    hIcon.setAttribute('aria-hidden', 'true');
+    hIcon.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 1v2"/><path d="M12 21v2"/><path d="M4.22 4.22l1.42 1.42"/><path d="M18.36 18.36l1.42 1.42"/><path d="M1 12h2"/><path d="M21 12h2"/><path d="M4.22 19.78l1.42-1.42"/><path d="M18.36 5.64l1.42-1.42"/></svg>';
+    const hTitle = document.createElement('h3');
     hTitle.className = 'kw-prof-hdr-title';
     hTitle.textContent = LANG.profilesSubtitle;
     hdr.appendChild(hIcon);
@@ -152,7 +122,7 @@ register({
     const grid = document.createElement('div');
     grid.className = 'kw-prof-grid';
     const tilesHtml = profiles
-      .map((p) => profileTileHTML(p.id, p.icon, p.label, p.description, pref.activeProfile === p.id))
+      .map((p) => profileTileHTML(p.id, p.icon, p.label, p.description, pref.activeProfile === p.id, LANG.profileActive))
       .join('');
     grid.innerHTML = tilesHtml;
     grid.querySelectorAll('.kw-prof-tile').forEach((tile, i) => {
@@ -162,6 +132,7 @@ register({
 
     // Reset all button.
     const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
     resetBtn.className = 'kw-reset';
     resetBtn.textContent = LANG.resetAll;
     resetBtn.addEventListener('click', resetAll);

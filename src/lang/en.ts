@@ -4,6 +4,8 @@ export interface LangPack {
   panelAriaLabel: string;
   btnAriaLabel: string;
   closeBtnAriaLabel: string;
+  langSelectAriaLabel: string;
+  profileActive: string;
   sectionVision: string;
   sectionReading: string;
   sectionNavigation: string;
@@ -26,6 +28,8 @@ export const BASE: LangPack = {
   panelAriaLabel: 'Accessibility panel',
   btnAriaLabel: 'Accessibility options',
   closeBtnAriaLabel: 'Close panel',
+  langSelectAriaLabel: 'Language',
+  profileActive: 'Active',
   sectionVision: 'Vision',
   sectionReading: 'Reading',
   sectionNavigation: 'Navigation',

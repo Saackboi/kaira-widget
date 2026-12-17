@@ -36,7 +36,7 @@ function changeTextSize(delta: number): void {
 function syncUI(): void {
   if (!el.textSizeDisplay) return;
   el.textSizeDisplay.textContent =
-    pref.textSize > 0 ? `${pref.textSize}/${TEXT_SIZE_LEVELS.length - 1}` : 'Off';
+    pref.textSize > 0 ? `${pref.textSize}/${TEXT_SIZE_LEVELS.length - 1}` : LANG.tileOff;
 }
 
 register({
@@ -47,7 +47,7 @@ register({
   type: 'toggle',
   apply(_on: boolean | string) { /* text-size uses custom UI, not this toggle */ },
   buildUI() {
-    const display = pref.textSize > 0 ? `${pref.textSize}/${TEXT_SIZE_LEVELS.length - 1}` : 'Off';
+    const display = pref.textSize > 0 ? `${pref.textSize}/${TEXT_SIZE_LEVELS.length - 1}` : LANG.tileOff;
     const html = textSizeHTML(
       this.icon,
       LANG.controls.textSize,

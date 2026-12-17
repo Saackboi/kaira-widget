@@ -58,12 +58,69 @@ describe('KAIRA Widget', () => {
     const panel = root.getElementById('kaira-panel') as HTMLDivElement;
 
     expect(panel.classList.contains('kaira-panel--open')).toBe(false);
+    expect(panel.hasAttribute('inert')).toBe(true);
+    expect(panel.getAttribute('aria-hidden')).toBe('true');
 
     btn.click();
     expect(panel.classList.contains('kaira-panel--open')).toBe(true);
+    expect(panel.hasAttribute('inert')).toBe(false);
+    expect(panel.hasAttribute('aria-hidden')).toBe(false);
+    expect(panel.getAttribute('aria-modal')).toBe('true');
+    expect(btn.hasAttribute('inert')).toBe(true);
 
-    btn.click();
+    const closeBtn = root.querySelector('.kw-close') as HTMLButtonElement;
+    closeBtn.click();
     expect(panel.classList.contains('kaira-panel--open')).toBe(false);
+    expect(panel.hasAttribute('inert')).toBe(true);
+    expect(btn.hasAttribute('inert')).toBe(false);
+  });
+
+  it('closes on Escape and restores focus to launcher', () => {
+    const root = getWidgetRoot()!;
+    const btn = root.getElementById('kaira-btn') as HTMLButtonElement;
+    const panel = root.getElementById('kaira-panel') as HTMLDivElement;
+
+    btn.focus();
+    btn.click();
+    expect(panel.classList.contains('kaira-panel--open')).toBe(true);
+    expect(root.activeElement).toBe(panel);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(panel.classList.contains('kaira-panel--open')).toBe(false);
+    expect(root.activeElement).toBe(btn);
+  });
+
+  it('exposes accessible names and toggle states on controls and language select', () => {
+    const root = getWidgetRoot()!;
+    const langSelect = root.querySelector('.kw-lang') as HTMLSelectElement;
+    expect(langSelect.getAttribute('aria-label')).toBe('Language');
+
+    const contrastTile = root.querySelector('[data-control="contrast"]') as HTMLButtonElement;
+    expect(contrastTile.getAttribute('aria-pressed')).toBe('false');
+    contrastTile.click();
+    expect(contrastTile.getAttribute('aria-pressed')).toBe('true');
+    contrastTile.click();
+    expect(contrastTile.getAttribute('aria-pressed')).toBe('false');
+
+    const satTile = root.querySelector('[data-control="saturation"]') as HTMLButtonElement;
+    expect(satTile.getAttribute('aria-label')).toBe('Saturation: Off');
+    satTile.click();
+    expect(satTile.getAttribute('aria-label')).toBe('Saturation: Low');
+    satTile.click();
+    satTile.click();
+    expect(satTile.getAttribute('aria-label')).toBe('Saturation: Off');
+  });
+
+  it('syncs kaira-paused class onto widget container when Pause Animations toggles', () => {
+    const root = getWidgetRoot()!;
+    const container = root.getElementById('kaira-container')!;
+    const animTile = root.querySelector('[data-control="animations"]') as HTMLButtonElement;
+
+    expect(container.classList.contains('kaira-paused')).toBe(false);
+    animTile.click();
+    expect(container.classList.contains('kaira-paused')).toBe(true);
+    animTile.click();
+    expect(container.classList.contains('kaira-paused')).toBe(false);
   });
 });
 
@@ -82,6 +139,31 @@ describe('Profiles', () => {
     const root = getWidgetRoot()!;
     const panel = root.getElementById('kaira-panel') as HTMLDivElement;
     expect(panel.textContent).toContain('Reset All');
+  });
+
+  it('restores prior text size baseline when switching from Low Vision to ADHD', () => {
+    const root = getWidgetRoot()!;
+    document.documentElement.style.fontSize = '15px';
+
+    const lowVision = root.querySelector('[data-profile="lowVision"]') as HTMLButtonElement;
+    const adhd = root.querySelector('[data-profile="adhd"]') as HTMLButtonElement;
+    const reset = root.querySelector('.kw-reset') as HTMLButtonElement;
+
+    lowVision.click();
+    expect(document.documentElement.style.fontSize).toBe('20px');
+    expect(document.documentElement.classList.contains('kaira-contrast')).toBe(true);
+
+    adhd.click();
+    expect(document.documentElement.style.fontSize).toBe('15px');
+    expect(document.documentElement.classList.contains('kaira-contrast')).toBe(false);
+    expect(document.documentElement.classList.contains('kaira-paused')).toBe(true);
+    expect(lowVision.getAttribute('aria-pressed')).toBe('false');
+    expect(adhd.getAttribute('aria-pressed')).toBe('true');
+
+    reset.click();
+    expect(document.documentElement.style.fontSize).toBe('15px');
+    expect(document.documentElement.classList.contains('kaira-paused')).toBe(false);
+    document.documentElement.style.fontSize = '';
   });
 });
 

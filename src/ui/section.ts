@@ -29,21 +29,24 @@ function tileState(control: Control): [boolean, string] {
   return [active, badge];
 }
 
-// Toggle tile classes and badge text to match current pref.
+// Toggle tile classes, ARIA state, and badge text to match current pref.
 function updateTileDOM(tile: Element, badge: Element, control: Control): void {
-  const key = control.id as keyof typeof pref;
-  const val = pref[key];
-  const active = control.type === 'cycle'
-    ? val !== 'off'
-    : val === true || (typeof val === 'number' && val > 0);
+  const [active, badgeText] = tileState(control);
   tile.classList.toggle('is-on', active);
   badge.classList.toggle('is-on', active);
-  if (control.type === 'cycle') {
-    badge.textContent = String(val).charAt(0).toUpperCase() + String(val).slice(1);
-  } else if (typeof val === 'number' && val > 0) {
-    badge.textContent = `${LANG.tileLevel} ${val}`;
+
+  const badgeTxt = badge.querySelector('.kw-tile-badge-txt');
+  if (badgeTxt) {
+    badgeTxt.textContent = badgeText;
   } else {
-    badge.textContent = active ? LANG.tileOn : LANG.tileOff;
+    badge.textContent = badgeText;
+  }
+
+  if (control.type === 'cycle') {
+    const label = LANG.controls[control.id] || control.label;
+    tile.setAttribute('aria-label', `${label}: ${badgeText}`);
+  } else {
+    tile.setAttribute('aria-pressed', active ? 'true' : 'false');
   }
 }
 
@@ -68,9 +71,9 @@ export function buildSection(section: ControlSection): HTMLElement | null {
   if (controls.length === 0) return null;
 
   const tilesHtml = controls.map((c) => {
-    const id = LANG.controls[c.id] || c.label;
+    const label = LANG.controls[c.id] || c.label;
     const [active, badge] = tileState(c);
-    return tileHTML(c.id, c.icon, id, badge, active);
+    return tileHTML(c.id, c.icon, label, badge, active, c.type === 'cycle');
   }).join('');
 
   const wrapper = document.createElement('div');
@@ -80,17 +83,15 @@ export function buildSection(section: ControlSection): HTMLElement | null {
   const tileEls = wrapper.querySelectorAll('.kw-tile');
   tileEls.forEach((t, i) => bindTile(t as HTMLElement, controls[i]));
 
-  // Full-width for custom buildUI controls.
+  // Full-width for custom buildUI controls (styled via CSS).
   controls.forEach((c, i) => {
     if (c.buildUI) {
       const custom = c.buildUI()!;
       (tileEls[i] as HTMLElement).replaceWith(custom);
-      custom.style.gridColumn = '1 / -1';
-      custom.style.marginBottom = '4px';
     }
   });
 
-  return wrapper;
+  return wrapper.firstElementChild as HTMLElement;
 }
 
 export function buildProfilesSection(): HTMLElement | null {
@@ -99,13 +100,19 @@ export function buildProfilesSection(): HTMLElement | null {
   return ctrl.buildUI()!;
 }
 
-// Sync every registered control tile to match current pref state.
+// Sync every registered control tile and profile tile to match current pref state.
 export function syncTileStates(): void {
+  if (!el.container) return;
   for (const control of registry) {
-    if (!el.container) continue;
     const tile = el.container.querySelector(`[data-control="${control.id}"]`);
     if (!tile) continue;
     const badge = tile.querySelector('.kw-tile-badge');
     if (badge) updateTileDOM(tile, badge, control);
   }
+  el.container.querySelectorAll('.kw-prof-tile').forEach((node) => {
+    const profEl = node as HTMLElement;
+    const isOn = profEl.dataset.profile === pref.activeProfile;
+    profEl.classList.toggle('is-on', isOn);
+    profEl.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+  });
 }
