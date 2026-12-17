@@ -252,7 +252,10 @@ describe('Keyboard shortcut & discoverability', () => {
     let btn = root.getElementById('kaira-btn') as HTMLButtonElement;
     expect(btn.getAttribute('aria-label')).toBe('Accessibility options (Alt+Shift+A)');
     expect(btn.getAttribute('aria-keyshortcuts')).toBe('Alt+Shift+A');
-    expect(btn.querySelector('.kw-btn-hint')?.textContent).toBe('Alt+Shift+A');
+    const hintEl = btn.querySelector('.kw-btn-hint');
+    expect(hintEl?.tagName).toBe('KBD');
+    expect(hintEl?.getAttribute('tabindex')).toBeNull();
+    expect(hintEl?.textContent).toBe('Alt+Shift+A');
     expect(btn.querySelector('.kw-btn-hint-wrap')?.getAttribute('aria-hidden')).toBe('true');
 
     const langSelect = root.querySelector('.kw-lang') as HTMLSelectElement;

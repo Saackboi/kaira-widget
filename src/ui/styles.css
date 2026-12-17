@@ -127,15 +127,30 @@
     opacity var(--kw-reveal);
 }
 
-.kw-btn-hint {
-  overflow: hidden;
-  white-space: nowrap;
+.kw-btn-hint-inner {
   min-width: 0;
-  font-size: 12px;
+  overflow: hidden;
+  padding: 2px 0;
+}
+
+.kw-btn-hint {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(var(--kw-accent-rgb), 0.28);
+  border-bottom-width: 2px;
+  background: var(--kw-on-bg);
+  box-shadow: 0 1px 0 rgba(var(--kw-accent-rgb), 0.14);
+  white-space: nowrap;
+  font-family: inherit;
+  font-size: 11.5px;
   font-weight: 600;
-  letter-spacing: 0.01em;
-  line-height: 1;
-  color: var(--kw-title);
+  letter-spacing: 0.015em;
+  line-height: 1.1;
+  color: var(--kw-accent-dark);
+  user-select: none;
+  pointer-events: none;
 }
 
 #kaira-btn.kw-btn--hint {
@@ -158,7 +173,10 @@
   }
 
   .kw-btn-hint {
+    background: ButtonFace;
     color: ButtonText;
+    border-color: ButtonText;
+    box-shadow: none;
   }
 }
 

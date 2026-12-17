@@ -300,10 +300,14 @@ export function buildButton(): HTMLButtonElement {
   hintWrap.className = 'kw-btn-hint-wrap';
   hintWrap.setAttribute('aria-hidden', 'true');
 
-  const hint = document.createElement('span');
+  const hintInner = document.createElement('span');
+  hintInner.className = 'kw-btn-hint-inner';
+
+  const hint = document.createElement('kbd');
   hint.className = 'kw-btn-hint';
   hint.textContent = getShortcutLabel();
-  hintWrap.appendChild(hint);
+  hintInner.appendChild(hint);
+  hintWrap.appendChild(hintInner);
 
   b.appendChild(iconWrap);
   b.appendChild(hintWrap);
