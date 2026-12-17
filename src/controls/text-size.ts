@@ -8,6 +8,7 @@ import { register } from './base';
 import { TYPOGRAPHY_EXCLUDE_SELECTOR } from './exclusions';
 import { LANG } from '../lang';
 import { textSizeHTML } from '../ui/templates';
+import { clearActiveProfile } from '../ui/section';
 
 const MAX_TRACKED_ELEMENTS = 5000;
 
@@ -300,6 +301,7 @@ function changeTextSize(delta: number): void {
   pref.textSize = next;
   applyTextSize(pref.textSize);
   syncUI();
+  clearActiveProfile();
   savePrefs();
 }
 

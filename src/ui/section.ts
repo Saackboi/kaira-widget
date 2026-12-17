@@ -54,14 +54,23 @@ function updateTileDOM(tile: Element, badge: Element, control: Control): void {
 function bindTile(tile: HTMLElement, control: Control): void {
   tile.addEventListener('click', () => {
     const key = control.id as keyof typeof pref;
+    let changed = false;
     if (control.type === 'cycle') {
-      if (control.cycleNext) control.cycleNext();
+      if (control.cycleNext) {
+        const prev = pref[key];
+        control.cycleNext();
+        changed = pref[key] !== prev;
+      }
     } else {
       const newVal = !pref[key] as boolean;
       (pref as unknown as Record<string, unknown>)[key] = newVal;
       control.apply(newVal as boolean);
+      changed = true;
     }
-    savePrefs();
+    if (changed) {
+      clearActiveProfile();
+      savePrefs();
+    }
     updateTileDOM(tile, tile.querySelector('.kw-tile-badge')!, control);
   });
 }
@@ -100,6 +109,22 @@ export function buildProfilesSection(): HTMLElement | null {
   return ctrl.buildUI()!;
 }
 
+export function syncProfileTiles(): void {
+  if (!el.container) return;
+  el.container.querySelectorAll('.kw-prof-tile').forEach((node) => {
+    const profEl = node as HTMLElement;
+    const isOn = profEl.dataset.profile === pref.activeProfile;
+    profEl.classList.toggle('is-on', isOn);
+    profEl.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+  });
+}
+
+export function clearActiveProfile(): void {
+  if (!pref.activeProfile) return;
+  pref.activeProfile = '';
+  syncProfileTiles();
+}
+
 // Sync every registered control tile and profile tile to match current pref state.
 export function syncTileStates(): void {
   if (!el.container) return;
@@ -110,10 +135,5 @@ export function syncTileStates(): void {
     const badge = tile.querySelector('.kw-tile-badge');
     if (badge) updateTileDOM(tile, badge, control);
   }
-  el.container.querySelectorAll('.kw-prof-tile').forEach((node) => {
-    const profEl = node as HTMLElement;
-    const isOn = profEl.dataset.profile === pref.activeProfile;
-    profEl.classList.toggle('is-on', isOn);
-    profEl.setAttribute('aria-pressed', isOn ? 'true' : 'false');
-  });
+  syncProfileTiles();
 }

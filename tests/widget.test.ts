@@ -167,6 +167,157 @@ describe('Profiles', () => {
     expect(document.documentElement.classList.contains('kaira-paused')).toBe(false);
     document.documentElement.style.fontSize = '';
   });
+
+  it('enables Super Focus, Pause Animations, and Highlight Titles for ADHD profile', () => {
+    const root = getWidgetRoot()!;
+    const adhd = root.querySelector('[data-profile="adhd"]') as HTMLButtonElement;
+    const superFocusTile = root.querySelector('[data-control="superFocus"]') as HTMLButtonElement;
+    const reset = root.querySelector('.kw-reset') as HTMLButtonElement;
+
+    adhd.click();
+    expect(document.documentElement.classList.contains('kaira-super-focus')).toBe(true);
+    expect(document.documentElement.classList.contains('kaira-paused')).toBe(true);
+    expect(document.documentElement.classList.contains('kaira-highlight-titles')).toBe(true);
+    expect(document.documentElement.classList.contains('kaira-highlight-links')).toBe(false);
+    expect(superFocusTile.getAttribute('aria-pressed')).toBe('true');
+    expect(document.getElementById('kaira-focus-overlay')).not.toBeNull();
+
+    const saved = JSON.parse(localStorage.getItem('kaira-prefs') || '{}');
+    expect(saved.activeProfile).toBe('adhd');
+    expect(saved.superFocus).toBe(true);
+
+    reset.click();
+    expect(document.documentElement.classList.contains('kaira-super-focus')).toBe(false);
+    expect(document.getElementById('kaira-focus-overlay')).toBeNull();
+  });
+
+  it('clears activeProfile on manual control or text-size changes, but not on panel open or language switch', () => {
+    const root = getWidgetRoot()!;
+    const btn = root.getElementById('kaira-btn') as HTMLButtonElement;
+    const closeBtn = root.querySelector('.kw-close') as HTMLButtonElement;
+    const langSelect = root.querySelector('.kw-lang') as HTMLSelectElement;
+
+    // Select Seizure profile
+    const seizure = root.querySelector('[data-profile="seizure"]') as HTMLButtonElement;
+    seizure.click();
+    expect(seizure.getAttribute('aria-pressed')).toBe('true');
+
+    // Open and close panel -> keeps activeProfile
+    btn.click();
+    closeBtn.click();
+    expect(JSON.parse(localStorage.getItem('kaira-prefs') || '{}').activeProfile).toBe('seizure');
+
+    // No-op language change -> keeps activeProfile
+    langSelect.value = 'en';
+    langSelect.dispatchEvent(new Event('change'));
+    expect(JSON.parse(localStorage.getItem('kaira-prefs') || '{}').activeProfile).toBe('seizure');
+
+    // Real language change -> keeps activeProfile and preserves active profile tile state after rebuild
+    langSelect.value = 'es';
+    langSelect.dispatchEvent(new Event('change'));
+    const seizureEs = root.querySelector('[data-profile="seizure"]') as HTMLButtonElement;
+    expect(seizureEs.getAttribute('aria-pressed')).toBe('true');
+    expect(JSON.parse(localStorage.getItem('kaira-prefs') || '{}').activeProfile).toBe('seizure');
+
+    // Switch back to EN
+    langSelect.value = 'en';
+    langSelect.dispatchEvent(new Event('change'));
+
+    // Manual toggle -> clears activeProfile
+    const contrastTile = root.querySelector('[data-control="contrast"]') as HTMLButtonElement;
+    contrastTile.click();
+    expect(JSON.parse(localStorage.getItem('kaira-prefs') || '{}').activeProfile).toBe('');
+    expect((root.querySelector('[data-profile="seizure"]') as HTMLButtonElement).getAttribute('aria-pressed')).toBe('false');
+
+    // Re-select Seizure, then manual cycle (saturation) -> clears activeProfile
+    (root.querySelector('[data-profile="seizure"]') as HTMLButtonElement).click();
+    const satTile = root.querySelector('[data-control="saturation"]') as HTMLButtonElement;
+    satTile.click();
+    expect(JSON.parse(localStorage.getItem('kaira-prefs') || '{}').activeProfile).toBe('');
+
+    // Re-select Low Vision, then manual text-size + -> clears activeProfile
+    (root.querySelector('[data-profile="lowVision"]') as HTMLButtonElement).click();
+    expect(JSON.parse(localStorage.getItem('kaira-prefs') || '{}').activeProfile).toBe('lowVision');
+    const plusBtn = root.querySelector('.kw-tsize-btn:last-child') as HTMLButtonElement;
+    plusBtn.click();
+    expect(JSON.parse(localStorage.getItem('kaira-prefs') || '{}').activeProfile).toBe('');
+
+    (root.querySelector('.kw-reset') as HTMLButtonElement).click();
+  });
+});
+
+describe('Super Focus', () => {
+  it('tracks focus, scroll, resize, blur, offscreen/widget targets, and cleans up overlay/listeners', async () => {
+    const root = getWidgetRoot()!;
+    const sfTile = root.querySelector('[data-control="superFocus"]') as HTMLButtonElement;
+    const btn = root.getElementById('kaira-btn') as HTMLButtonElement;
+    const panel = root.getElementById('kaira-panel') as HTMLDivElement;
+
+    const { registry } = await import('../src/controls/base');
+    const sfControl = registry.find((c) => c.id === 'superFocus');
+    expect(sfControl?.css).not.toContain('transition:');
+
+    // Host elements: a nested scroller + focusable button
+    const scroller = document.createElement('div');
+    scroller.style.overflowY = 'auto';
+    scroller.getBoundingClientRect = () =>
+      ({ left: 0, top: 100, right: 400, bottom: 300, width: 400, height: 200, x: 0, y: 100, toJSON: () => ({}) } as DOMRect);
+
+    let targetTop = 150;
+    const target = document.createElement('button');
+    target.textContent = 'Host Button';
+    target.getBoundingClientRect = () =>
+      ({ left: 40, top: targetTop, right: 140, bottom: targetTop + 40, width: 100, height: 40, x: 40, y: targetTop, toJSON: () => ({}) } as DOMRect);
+
+    scroller.appendChild(target);
+    document.body.appendChild(scroller);
+
+    // Enable Super Focus
+    sfTile.click();
+    const overlay = document.getElementById('kaira-focus-overlay') as HTMLDivElement;
+    expect(overlay).not.toBeNull();
+
+    // Focus host target -> spotlight centers at (90, 170)
+    target.focus();
+    target.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    expect(overlay.style.maskImage).toContain('90px 170px');
+
+    // Simulate nested scroll -> updates within 1 animation frame
+    targetTop = 210;
+    scroller.dispatchEvent(new Event('scroll'));
+    await new Promise((r) => requestAnimationFrame(r));
+    expect(overlay.style.maskImage).toContain('90px 230px');
+
+    // Simulate scrolling offscreen inside nested scroller -> clears mask
+    targetTop = 350;
+    scroller.dispatchEvent(new Event('scroll'));
+    await new Promise((r) => requestAnimationFrame(r));
+    expect(overlay.style.maskImage).toBe('none');
+
+    // Bring back into view via resize
+    targetTop = 160;
+    window.dispatchEvent(new Event('resize'));
+    await new Promise((r) => requestAnimationFrame(r));
+    expect(overlay.style.maskImage).toContain('90px 180px');
+
+    // Blur -> clears mask
+    target.blur();
+    target.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
+    expect(overlay.style.maskImage).toBe('none');
+
+    // Focusing widget host/panel does not spotlight widget; Escape still closes panel
+    btn.focus();
+    btn.click();
+    expect(panel.classList.contains('kaira-panel--open')).toBe(true);
+    expect(overlay.style.maskImage).toBe('none');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(panel.classList.contains('kaira-panel--open')).toBe(false);
+
+    // Disable Super Focus -> removes overlay cleanly
+    sfTile.click();
+    expect(document.getElementById('kaira-focus-overlay')).toBeNull();
+    scroller.remove();
+  });
 });
 
 describe('Sections', () => {
