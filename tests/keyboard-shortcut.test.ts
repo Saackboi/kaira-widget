@@ -388,6 +388,9 @@ describe('Keyboard shortcut & discoverability', () => {
 
       const cssSource = readFileSync(resolve(process.cwd(), 'src/ui/styles.css'), 'utf8');
       expect(cssSource).toContain('.kw-btn-hint');
+      expect(cssSource).toContain('.kw-btn-hint-inner');
+      expect(cssSource).toContain('grid-template-columns: 0fr');
+      expect(cssSource).toContain('grid-template-columns: 1fr');
       expect(cssSource).toContain('#kaira-btn.kw-btn--hint');
       expect(cssSource).toContain('forced-colors: active');
       expect(cssSource).toContain('prefers-reduced-motion: reduce');
@@ -416,5 +419,11 @@ describe('Keyboard shortcut & discoverability', () => {
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'A', code: 'KeyA', altKey: true, shiftKey: true, bubbles: true, cancelable: true }));
     expect(panel.classList.contains('kaira-panel--open')).toBe(true);
+
+    // Next fresh page load is NOT silently suppressed forever when storage fails
+    cleanupWidget();
+    await bootWidget();
+    vi.advanceTimersByTime(400);
+    expect(getRoot().getElementById('kaira-btn')?.classList.contains('kw-btn--hint')).toBe(true);
   });
 });

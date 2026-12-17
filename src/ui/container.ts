@@ -99,10 +99,11 @@ export function scheduleShortcutHint(): void {
   if (prefersReducedMotion() || pref.animations) return;
   if (hasSeenShortcutHint()) return;
 
-  markShortcutHintSeen();
+  hintScheduledOrShown = true;
   hintStartTimer = window.setTimeout(() => {
     hintStartTimer = null;
     if (!el.btn || !el.btn.isConnected || isPanelOpen() || pref.animations || prefersReducedMotion()) return;
+    markShortcutHintSeen();
     el.btn.classList.add('kw-btn--hint');
     hintCollapseTimer = window.setTimeout(() => {
       hintCollapseTimer = null;
