@@ -900,3 +900,63 @@ describe('Reading & Navigation Refinements', () => {
     expect(enHeaders).toEqual(['Vision', 'Reading', 'Navigation']);
   });
 });
+
+describe('Blue rebrand theme tokens and remote overrides', () => {
+  it('applies the KAIRA hero blue palette by default with no brown accent defaults', () => {
+    const host = document.getElementById('kaira-host') as HTMLElement;
+    expect(host).not.toBeNull();
+    expect(host.style.getPropertyValue('--kw-accent').trim()).toBe('#306299');
+    expect(host.style.getPropertyValue('--kw-accent-dark').trim()).toBe('#1f4c7c');
+    expect(host.style.getPropertyValue('--kw-accent-rgb').trim()).toBe('48, 98, 153');
+    expect(host.style.getPropertyValue('--kw-on-bg').trim()).toBe('#eef4fa');
+
+    const root = getWidgetRoot()!;
+    const logoSvg = root.querySelector('.kw-logo');
+    expect(logoSvg).not.toBeNull();
+    expect(logoSvg!.innerHTML).toContain('var(--kw-accent, #306299)');
+    expect(logoSvg!.innerHTML).not.toContain('#8b7355');
+  });
+
+  it('allows dynamic remote custom theme overrides via data-site-key to win over defaults', async () => {
+    const host = document.getElementById('kaira-host')!;
+    const backdrop = document.getElementById('kaira-backdrop')!;
+    host.remove();
+    backdrop.remove();
+
+    const fakeScript = document.createElement('script');
+    fakeScript.setAttribute('data-site-key', 'custom-site-123');
+    const origDesc = Object.getOwnPropertyDescriptor(document, 'currentScript');
+    Object.defineProperty(document, 'currentScript', {
+      configurable: true,
+      get: () => fakeScript,
+    });
+
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        accent: '#0f766e',
+        'accent-dark': '#115e59',
+        'accent-rgb': '15, 118, 110',
+      }),
+    }) as unknown as typeof fetch;
+
+    try {
+      vi.resetModules();
+      await import('../src/index');
+      await new Promise((r) => setTimeout(r, 20));
+
+      const updatedHost = document.getElementById('kaira-host') as HTMLElement;
+      expect(updatedHost.style.getPropertyValue('--kw-accent').trim()).toBe('#0f766e');
+      expect(updatedHost.style.getPropertyValue('--kw-accent-dark').trim()).toBe('#115e59');
+      expect(updatedHost.style.getPropertyValue('--kw-accent-rgb').trim()).toBe('15, 118, 110');
+    } finally {
+      globalThis.fetch = origFetch;
+      if (origDesc) {
+        Object.defineProperty(document, 'currentScript', origDesc);
+      } else {
+        delete (document as unknown as Record<string, unknown>).currentScript;
+      }
+    }
+  });
+});

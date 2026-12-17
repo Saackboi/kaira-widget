@@ -270,7 +270,7 @@ const logoMarkup = [
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 160" class="kw-logo" aria-hidden="true">',
   '  <defs><linearGradient id="kg" x1="0%" y1="0%" x2="0%" y2="100%">',
   '    <stop offset="30%" stop-color="#1a1a1a"/>',
-  '    <stop offset="100%" stop-color="#8b7355"/>',
+  '    <stop offset="100%" stop-color="var(--kw-accent, #306299)"/>',
   '  </linearGradient></defs>',
   '  <text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-family="Cinzel,serif" font-weight="900" font-size="90" letter-spacing="18" fill="url(#kg)">K A I R A</text>',
   '</svg>',
