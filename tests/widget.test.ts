@@ -108,3 +108,47 @@ describe('Sections', () => {
     }
   });
 });
+
+describe('Dyslexia Font control', () => {
+  it('injects self-hosted @font-face rules on enable and restores on disable', () => {
+    const root = getWidgetRoot()!;
+    const tile = root.querySelector('[data-control="dyslexiaFont"]') as HTMLButtonElement;
+    expect(tile).not.toBeNull();
+
+    // Initially disabled: no class, no injected style tag
+    expect(document.documentElement.classList.contains('kaira-dyslexia-font')).toBe(false);
+    expect(document.getElementById('kaira-dyslexia-font')).toBeNull();
+
+    // Enable
+    tile.click();
+    expect(document.documentElement.classList.contains('kaira-dyslexia-font')).toBe(true);
+    const styleEl = document.getElementById('kaira-dyslexia-font') as HTMLStyleElement | null;
+    expect(styleEl).not.toBeNull();
+    expect(styleEl!.textContent).toContain("url('OpenDyslexic-Regular.woff2')");
+    expect(styleEl!.textContent).toContain("url('OpenDyslexic-Bold.woff2')");
+    expect(styleEl!.textContent).not.toContain('cdn.kaira.io');
+
+    // Disable: restores class and removes style tag
+    tile.click();
+    expect(document.documentElement.classList.contains('kaira-dyslexia-font')).toBe(false);
+    expect(document.getElementById('kaira-dyslexia-font')).toBeNull();
+  });
+
+  it('resolves asset URLs for extension runtime and script-relative installs', async () => {
+    const { resolveAssetUrl } = await import('../src/state');
+    expect(resolveAssetUrl('OpenDyslexic-Regular.woff2')).toBe('OpenDyslexic-Regular.woff2');
+
+    (globalThis as Record<string, unknown>).chrome = {
+      runtime: {
+        getURL: (file: string) => `chrome-extension://test-ext-id/${file}`,
+      },
+    };
+    try {
+      expect(resolveAssetUrl('OpenDyslexic-Regular.woff2')).toBe(
+        'chrome-extension://test-ext-id/OpenDyslexic-Regular.woff2',
+      );
+    } finally {
+      delete (globalThis as Record<string, unknown>).chrome;
+    }
+  });
+});

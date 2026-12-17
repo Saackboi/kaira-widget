@@ -2,6 +2,37 @@
 
 export const PREFIX = 'kaira';
 
+// Capture script URL at evaluation time so co-hosted assets resolve next to kaira.js.
+const SCRIPT_SRC =
+  (typeof document !== 'undefined'
+    ? (document.currentScript as HTMLScriptElement | null)?.src
+    : '') || '';
+
+type ExtensionRuntime = { getURL?: (path: string) => string };
+
+export function resolveAssetUrl(filename: string): string {
+  const g = globalThis as {
+    browser?: { runtime?: ExtensionRuntime };
+    chrome?: { runtime?: ExtensionRuntime };
+  };
+  const runtime = g.browser?.runtime ?? g.chrome?.runtime;
+  if (typeof runtime?.getURL === 'function') {
+    try {
+      return runtime.getURL(filename);
+    } catch {
+      // Not running in an extension content script context.
+    }
+  }
+  if (SCRIPT_SRC) {
+    try {
+      return new URL(filename, SCRIPT_SRC).href;
+    } catch {
+      // Fall back to relative filename if SCRIPT_SRC cannot be parsed.
+    }
+  }
+  return filename;
+}
+
 export const STORAGE_KEY = `${PREFIX}-prefs`;
 
 export const TEXT_SIZE_LEVELS = [16, 18, 20, 22];

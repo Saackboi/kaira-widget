@@ -12,5 +12,9 @@
     "matches": ["<all_urls>"],
     "js": ["kaira.js"],
     "run_at": "document_end"
+  }],
+  "web_accessible_resources": [{
+    "resources": ["OpenDyslexic-Regular.woff2", "OpenDyslexic-Bold.woff2"],
+    "matches": ["<all_urls>"]
   }]
 }
