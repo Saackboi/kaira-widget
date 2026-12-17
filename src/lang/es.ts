@@ -6,6 +6,8 @@ export const ES: Partial<LangPack> = {
   panelAriaLabel: 'Panel de accesibilidad',
   btnAriaLabel: 'Opciones de accesibilidad',
   closeBtnAriaLabel: 'Cerrar panel',
+  langSelectAriaLabel: 'Idioma',
+  profileActive: 'Activo',
   sectionVision: 'Visión',
   sectionReading: 'Lectura',
   sectionNavigation: 'Navegación',

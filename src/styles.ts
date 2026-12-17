@@ -5,7 +5,11 @@ import { registry } from './controls/base';
 import widgetCSS from './ui/styles.css?raw';
 
 const GLOBAL_STYLE_ID = `${PREFIX}-styles-global`;
-const BACKDROP_CSS = `#${PREFIX}-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.22);z-index:999998;opacity:0;pointer-events:none;transition:opacity 0.3s ease;}`;
+const BACKDROP_CSS = [
+  `#${PREFIX}-backdrop{position:fixed;inset:0;background-color:transparent;z-index:999998;pointer-events:none;visibility:hidden;transition:background-color 400ms cubic-bezier(0.215,0.61,0.355,1),visibility 0s linear 400ms;}`,
+  `#${PREFIX}-backdrop.is-open{background-color:rgba(17,24,39,0.32);pointer-events:auto;visibility:visible;transition:background-color 400ms cubic-bezier(0.215,0.61,0.355,1),visibility 0s linear 0s;}`,
+  `#${PREFIX}-backdrop.kaira-paused{transition:none !important;}`,
+].join('\n');
 
 let globalInjected = false;
 

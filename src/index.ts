@@ -5,7 +5,7 @@ import { registry } from './controls/base';
 import { applyTextSize } from './controls/text-size';
 import { LANG, setLang } from './lang';
 import { injectStyles } from './styles';
-import { buildContainer, buildButton, buildPanel, handleOutsideClick } from './ui/container';
+import { buildContainer, buildButton, buildPanel, handleOutsideClick, handleKeyDown } from './ui/container';
 import { buildSection, buildProfilesSection, syncTileStates } from './ui/section';
 
 // Side-effect imports — each file calls register() on import.
@@ -39,7 +39,7 @@ import './controls/profiles';
     'kw-text': '#1f2937',
     'kw-text-secondary': '#4b5563',
     'kw-icon': '#374151',
-    'kw-subtle': '#6b7280',
+    'kw-subtle': '#57534e',
     'kw-border': '#e5e7eb',
     'kw-border-strong': '#d1d5db',
     'kw-hover-bg': '#fafaf9',
@@ -103,6 +103,7 @@ import './controls/profiles';
     if (el.btn) el.btn.setAttribute('aria-label', LANG.btnAriaLabel);
     if (el.panel) el.panel.setAttribute('aria-label', LANG.panelAriaLabel);
     if (el.panelTitle) el.panelTitle.textContent = LANG.panelTitle;
+    if (el.langSelect) el.langSelect.setAttribute('aria-label', LANG.langSelectAriaLabel);
     if (el.closeBtn) el.closeBtn.setAttribute('aria-label', LANG.closeBtnAriaLabel);
     rebuildPanelBody();
   }
@@ -155,6 +156,7 @@ import './controls/profiles';
 
     syncTileStates();
     document.addEventListener('click', handleOutsideClick);
+    document.addEventListener('keydown', handleKeyDown);
   }
 
   if (document.readyState === 'loading') {

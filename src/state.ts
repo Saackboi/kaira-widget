@@ -65,7 +65,8 @@ export interface ElementCache {
   btn: HTMLButtonElement | null;
   panel: HTMLDivElement | null;
   panelBody: HTMLDivElement | null;
-  panelTitle: HTMLSpanElement | null;
+  panelTitle: HTMLElement | null;
+  langSelect: HTMLSelectElement | null;
   closeBtn: HTMLButtonElement | null;
   backdrop: HTMLDivElement | null;
   guide: HTMLDivElement | null;
@@ -103,6 +104,7 @@ export const el: ElementCache = {
   panel: null,
   panelBody: null,
   panelTitle: null,
+  langSelect: null,
   closeBtn: null,
   backdrop: null,
   guide: null,
