@@ -513,8 +513,31 @@ describe('Keyboard shortcut & discoverability', () => {
     const selectArrow = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true });
     langSelect.dispatchEvent(selectArrow);
     expect(selectArrow.defaultPrevented).toBe(false);
+    const selectArrowUp = new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true });
+    langSelect.dispatchEvent(selectArrowUp);
+    expect(selectArrowUp.defaultPrevented).toBe(false);
+
+    // ArrowUp from top row of profiles reaches header controls (.kw-lang and .kw-close)
+    const profiles = Array.from(root.querySelectorAll('.kw-prof-tile')) as HTMLButtonElement[];
+    const closeBtn = root.querySelector('.kw-close') as HTMLButtonElement;
+    profiles[0].focus();
+    const upToLang = new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true });
+    document.dispatchEvent(upToLang);
+    expect(upToLang.defaultPrevented).toBe(true);
+    expect(root.activeElement).toBe(langSelect);
+
+    profiles[1].focus();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
+    expect(root.activeElement).toBe(closeBtn);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+    expect(root.activeElement).toBe(langSelect);
+
+    closeBtn.focus();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    expect(root.activeElement).toBe(profiles[1]);
 
     // Shift+Tab from first focusable (langSelect) wraps to last focusable
+    langSelect.focus();
     const shiftTab = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true });
     document.dispatchEvent(shiftTab);
     expect(shiftTab.defaultPrevented).toBe(true);

@@ -169,13 +169,18 @@ function pickClosestInRow(row: HTMLElement[], source: HTMLElement, fallbackCol: 
   return row[Math.min(fallbackCol, row.length - 1)];
 }
 
-function getBodyBlocks(panel: HTMLElement): HTMLElement[] {
-  const body = panel.querySelector('.kw-body');
-  if (!body) return [];
-  return Array.from(body.querySelectorAll<HTMLElement>('.kw-prof-grid, .kw-reset, .kw-section-grid'));
+function getNavigationBlocks(panel: HTMLElement): HTMLElement[] {
+  return Array.from(
+    panel.querySelectorAll<HTMLElement>('.kw-hdr, .kw-body .kw-prof-grid, .kw-body .kw-reset, .kw-body .kw-section-grid'),
+  );
 }
 
 function getBlockEntryTarget(block: HTMLElement, direction: 'down' | 'up', source: HTMLElement, fallbackCol: number): HTMLElement | null {
+  if (block.classList.contains('kw-hdr')) {
+    const hdrControls = getPanelFocusable(block);
+    if (hdrControls.length === 0) return null;
+    return pickClosestInRow(hdrControls, source, fallbackCol);
+  }
   if (block.classList.contains('kw-prof-grid') || block.classList.contains('kw-section-grid')) {
     const first = getPanelFocusable(block)[0];
     if (!first) return null;
@@ -191,7 +196,7 @@ function getBlockEntryTarget(block: HTMLElement, direction: 'down' | 'up', sourc
 }
 
 function moveAcrossBlocks(panel: HTMLElement, currentBlock: HTMLElement, direction: 'down' | 'up', source: HTMLElement, fallbackCol: number): boolean {
-  const blocks = getBodyBlocks(panel);
+  const blocks = getNavigationBlocks(panel);
   const idx = blocks.indexOf(currentBlock);
   if (idx === -1) return false;
   const step = direction === 'down' ? 1 : -1;
@@ -284,6 +289,42 @@ export function handlePanelArrowNavigation(e: KeyboardEvent, panel: HTMLElement)
         }
         return;
     }
+  }
+
+  // Header controls (e.g. .kw-close; .kw-lang is skipped above by isInsideEditableTarget)
+  const hdr = active.closest<HTMLElement>('.kw-hdr');
+  if (hdr) {
+    const hdrControls = getPanelFocusable(hdr);
+    const idx = hdrControls.indexOf(active);
+    if (idx === -1) return;
+
+    switch (e.key) {
+      case 'ArrowLeft':
+        if (idx - 1 >= 0) {
+          e.preventDefault();
+          focusElement(hdrControls[idx - 1]);
+        }
+        return;
+      case 'ArrowRight':
+        if (idx + 1 < hdrControls.length) {
+          e.preventDefault();
+          focusElement(hdrControls[idx + 1]);
+        }
+        return;
+      case 'Home':
+        e.preventDefault();
+        focusElement(hdrControls[0]);
+        return;
+      case 'End':
+        e.preventDefault();
+        focusElement(hdrControls[hdrControls.length - 1]);
+        return;
+      case 'ArrowDown':
+        e.preventDefault();
+        moveAcrossBlocks(panel, hdr, 'down', active, idx);
+        return;
+    }
+    return;
   }
 
   // Reset all button
