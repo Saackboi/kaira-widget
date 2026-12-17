@@ -83,7 +83,8 @@ describe('Keyboard shortcut & discoverability', () => {
     expect(stopSpy).not.toHaveBeenCalled();
     expect(panel.classList.contains('kaira-panel--open')).toBe(true);
     expect(btn.getAttribute('aria-expanded')).toBe('true');
-    expect(root.activeElement).toBe(panel);
+    const firstProfile = root.querySelector('.kw-prof-tile') as HTMLButtonElement;
+    expect(root.activeElement).toBe(firstProfile);
 
     // Tab moves into panel focusables
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
@@ -256,6 +257,9 @@ describe('Keyboard shortcut & discoverability', () => {
     expect(hintEl?.tagName).toBe('KBD');
     expect(hintEl?.getAttribute('tabindex')).toBeNull();
     expect(hintEl?.textContent).toBe('Alt+Shift+A');
+    expect(Array.from(btn.querySelectorAll('.kw-btn-key')).map((k) => k.textContent)).toEqual(['Alt', 'Shift', 'A']);
+    expect(Array.from(btn.querySelectorAll('.kw-btn-key-sep')).map((s) => s.textContent)).toEqual(['+', '+']);
+    expect(btn.querySelectorAll('.kw-btn-key[tabindex], .kw-btn-key-sep[tabindex]').length).toBe(0);
     expect(btn.querySelector('.kw-btn-hint-wrap')?.getAttribute('aria-hidden')).toBe('true');
 
     const langSelect = root.querySelector('.kw-lang') as HTMLSelectElement;
@@ -272,6 +276,7 @@ describe('Keyboard shortcut & discoverability', () => {
     btn = root.getElementById('kaira-btn') as HTMLButtonElement;
     expect(btn.getAttribute('aria-label')).toBe('Accessibility options (Option+Shift+A)');
     expect(btn.querySelector('.kw-btn-hint')?.textContent).toBe('Option+Shift+A');
+    expect(Array.from(btn.querySelectorAll('.kw-btn-key')).map((k) => k.textContent)).toEqual(['Option', 'Shift', 'A']);
 
     const macLang = root.querySelector('.kw-lang') as HTMLSelectElement;
     macLang.value = 'es';
@@ -388,6 +393,8 @@ describe('Keyboard shortcut & discoverability', () => {
 
       const cssSource = readFileSync(resolve(process.cwd(), 'src/ui/styles.css'), 'utf8');
       expect(cssSource).toContain('.kw-btn-hint');
+      expect(cssSource).toContain('.kw-btn-key');
+      expect(cssSource).toContain('.kw-btn-key-sep');
       expect(cssSource).toContain('.kw-btn-hint-inner');
       expect(cssSource).toContain('grid-template-columns: 0fr');
       expect(cssSource).toContain('grid-template-columns: 1fr');
@@ -425,5 +432,139 @@ describe('Keyboard shortcut & discoverability', () => {
     await bootWidget();
     vi.advanceTimersByTime(400);
     expect(getRoot().getElementById('kaira-btn')?.classList.contains('kw-btn--hint')).toBe(true);
+  });
+
+  it('supports spatial arrow-key navigation across grids, Home/End, boundaries, and responsive columns', async () => {
+    await bootWidget();
+    const root = getRoot();
+    const profiles = Array.from(root.querySelectorAll('.kw-prof-tile')) as HTMLButtonElement[];
+    const resetBtn = root.querySelector('.kw-reset') as HTMLButtonElement;
+    const sectionGrids = Array.from(root.querySelectorAll('.kw-section-grid')) as HTMLElement[];
+    const visionTiles = Array.from(sectionGrids[0].querySelectorAll('.kw-tile')) as HTMLButtonElement[];
+
+    // Open via shortcut -> focuses first profile tile
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'A', code: 'KeyA', altKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+    expect(root.activeElement).toBe(profiles[0]);
+
+    // Left at start boundary stays on profiles[0]
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+    expect(root.activeElement).toBe(profiles[0]);
+
+    // Right moves across 2x2 profiles grid
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    expect(root.activeElement).toBe(profiles[1]);
+
+    // Down moves to second row (profiles[3])
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    expect(root.activeElement).toBe(profiles[3]);
+
+    // Home / End within grid
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }));
+    expect(root.activeElement).toBe(profiles[0]);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }));
+    expect(root.activeElement).toBe(profiles[3]);
+
+    // Down from bottom row of profiles moves to Reset All, then into Vision grid
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    expect(root.activeElement).toBe(resetBtn);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    expect(root.activeElement).toBe(visionTiles[0]);
+
+    // Desktop 4-column fallback: ArrowDown from index 0 moves to index 4 (if present)
+    if (visionTiles.length > 4) {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+      expect(root.activeElement).toBe(visionTiles[4]);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
+      expect(root.activeElement).toBe(visionTiles[0]);
+    }
+
+    // Mobile 3-column fallback (<= 420px): ArrowDown from index 0 moves to index 3
+    const origInnerWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { value: 375, configurable: true });
+    try {
+      visionTiles[0].focus();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+      expect(root.activeElement).toBe(visionTiles[3]);
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { value: origInnerWidth, configurable: true });
+    }
+  });
+
+  it('does not intercept arrow keys on select/inputs or outside the widget, and wraps Tab/Shift+Tab', async () => {
+    await bootWidget();
+    const root = getRoot();
+    const langSelect = root.querySelector('.kw-lang') as HTMLSelectElement;
+    const allButtons = Array.from(root.querySelectorAll('#kaira-panel button')) as HTMLButtonElement[];
+    const lastBtn = allButtons[allButtons.length - 1];
+
+    // Outside widget while closed: arrow keys not intercepted
+    const outsideInput = document.createElement('input');
+    document.body.appendChild(outsideInput);
+    outsideInput.focus();
+    const outsideArrow = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true });
+    outsideInput.dispatchEvent(outsideArrow);
+    expect(outsideArrow.defaultPrevented).toBe(false);
+
+    // Open widget
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'A', code: 'KeyA', altKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+
+    // Closed <select class="kw-lang">: arrow keys navigate out without mutating selection
+    langSelect.focus();
+    const closedDown = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true });
+    document.dispatchEvent(closedDown);
+    expect(closedDown.defaultPrevented).toBe(true);
+    expect(root.activeElement).not.toBe(langSelect);
+
+    langSelect.focus();
+    const closedRight = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true });
+    document.dispatchEvent(closedRight);
+    expect(closedRight.defaultPrevented).toBe(true);
+    expect(root.activeElement).toBe(root.querySelector('.kw-close'));
+
+    // Open <select class="kw-lang"> via Space: native ArrowDown/ArrowUp are NOT intercepted, and Escape closes popup only
+    langSelect.focus();
+    langSelect.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, composed: true, cancelable: true }));
+    const openDown = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, composed: true, cancelable: true });
+    langSelect.dispatchEvent(openDown);
+    expect(openDown.defaultPrevented).toBe(false);
+    const openUp = new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, composed: true, cancelable: true });
+    langSelect.dispatchEvent(openUp);
+    expect(openUp.defaultPrevented).toBe(false);
+
+    const panel = root.getElementById('kaira-panel') as HTMLDivElement;
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    expect(panel.classList.contains('kaira-panel--open')).toBe(true);
+
+    // ArrowUp from top row of profiles reaches header controls (.kw-lang and .kw-close)
+    const profiles = Array.from(root.querySelectorAll('.kw-prof-tile')) as HTMLButtonElement[];
+    const closeBtn = root.querySelector('.kw-close') as HTMLButtonElement;
+    profiles[0].focus();
+    const upToLang = new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true });
+    document.dispatchEvent(upToLang);
+    expect(upToLang.defaultPrevented).toBe(true);
+    expect(root.activeElement).toBe(langSelect);
+
+    profiles[1].focus();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
+    expect(root.activeElement).toBe(closeBtn);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+    expect(root.activeElement).toBe(langSelect);
+
+    closeBtn.focus();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    expect(root.activeElement).toBe(profiles[1]);
+
+    // Shift+Tab from first focusable (langSelect) wraps to last focusable
+    langSelect.focus();
+    const shiftTab = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true });
+    document.dispatchEvent(shiftTab);
+    expect(shiftTab.defaultPrevented).toBe(true);
+    expect(root.activeElement).toBe(lastBtn);
+
+    // Tab from last focusable wraps to first focusable (langSelect)
+    const forwardTab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    document.dispatchEvent(forwardTab);
+    expect(forwardTab.defaultPrevented).toBe(true);
+    expect(root.activeElement).toBe(langSelect);
   });
 });

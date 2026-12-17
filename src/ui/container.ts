@@ -3,16 +3,15 @@
 
 import { PREFIX, HINT_STORAGE_KEY, el, pref } from '../state';
 import { LANG } from '../lang';
+import {
+  clearSelectPopup,
+  getInitialPanelFocus,
+  handlePanelArrowNavigation,
+  handlePanelTab,
+  isInsideEditableTarget,
+  isSelectPopupOpen,
+} from './keyboard';
 
-const FOCUSABLE_SELECTOR = [
-  'button:not([disabled])',
-  'select:not([disabled])',
-  'input:not([disabled])',
-  'a[href]',
-  '[tabindex]:not([tabindex="-1"])',
-].join(',');
-
-const EDITABLE_ROLES = '[role="textbox"], [role="searchbox"], [role="combobox"], [role="spinbutton"]';
 const HINT_START_DELAY_MS = 350;
 const HINT_VISIBLE_MS = 3200;
 
@@ -29,8 +28,29 @@ export function isMacPlatform(): boolean {
   return /macintosh|mac os x/i.test(navigator.userAgent || '');
 }
 
+export function getShortcutKeys(): string[] {
+  return isMacPlatform() ? ['Option', 'Shift', 'A'] : ['Alt', 'Shift', 'A'];
+}
+
 export function getShortcutLabel(): string {
-  return isMacPlatform() ? 'Option+Shift+A' : 'Alt+Shift+A';
+  return getShortcutKeys().join('+');
+}
+
+function renderShortcutHint(hint: HTMLElement): void {
+  hint.textContent = '';
+  const keys = getShortcutKeys();
+  keys.forEach((key, index) => {
+    if (index > 0) {
+      const sep = document.createElement('span');
+      sep.className = 'kw-btn-key-sep';
+      sep.textContent = '+';
+      hint.appendChild(sep);
+    }
+    const cap = document.createElement('kbd');
+    cap.className = 'kw-btn-key';
+    cap.textContent = key;
+    hint.appendChild(cap);
+  });
 }
 
 export function getLauncherAriaLabel(): string {
@@ -40,8 +60,8 @@ export function getLauncherAriaLabel(): string {
 export function syncLauncherLabel(): void {
   if (!el.btn) return;
   el.btn.setAttribute('aria-label', getLauncherAriaLabel());
-  const hint = el.btn.querySelector('.kw-btn-hint');
-  if (hint) hint.textContent = getShortcutLabel();
+  const hint = el.btn.querySelector<HTMLElement>('.kw-btn-hint');
+  if (hint) renderShortcutHint(hint);
 }
 
 function hasSeenShortcutHint(): boolean {
@@ -116,13 +136,6 @@ export function isPanelOpen(): boolean {
   return !!el.panel?.classList.contains(`${PREFIX}-panel--open`);
 }
 
-function getPanelFocusable(): HTMLElement[] {
-  if (!el.panel) return [];
-  return Array.from(el.panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-    (node) => !node.hasAttribute('hidden') && !node.closest('[inert]'),
-  );
-}
-
 export function openPanel(): void {
   if (!el.panel || !el.btn || isPanelOpen()) return;
 
@@ -138,6 +151,7 @@ export function openPanel(): void {
   el.panel.removeAttribute('inert');
   el.panel.removeAttribute('aria-hidden');
   el.panel.classList.add(`${PREFIX}-panel--open`);
+  el.panel.scrollTop = 0;
 
   el.btn.setAttribute('aria-expanded', 'true');
   el.btn.setAttribute('aria-hidden', 'true');
@@ -148,12 +162,13 @@ export function openPanel(): void {
     el.backdrop.classList.add('is-open');
   }
 
-  // Move focus into the panel immediately with the open transition.
-  el.panel.focus({ preventScroll: true });
+  // Move focus directly to the first body control so Tab and arrow navigation work immediately.
+  getInitialPanelFocus(el.panel).focus({ preventScroll: true });
 }
 
 export function closePanel(restoreFocus = true): void {
   if (!el.panel || !el.btn || !isPanelOpen()) return;
+  clearSelectPopup();
 
   const shadowRoot = el.panel.getRootNode() as ShadowRoot | Document;
   const focusWasInside =
@@ -195,22 +210,6 @@ export function handleOutsideClick(e: MouseEvent): void {
   closePanel(false);
 }
 
-function isEditableElement(node: EventTarget | null): boolean {
-  if (!(node instanceof Element)) return false;
-  if (node.closest('input, textarea, select')) return true;
-
-  const ceHost = node.closest('[contenteditable]');
-  if (ceHost && ceHost.getAttribute('contenteditable') !== 'false') return true;
-  if (node instanceof HTMLElement && node.isContentEditable) return true;
-
-  return !!node.closest(EDITABLE_ROLES);
-}
-
-function isInsideEditableTarget(e: KeyboardEvent): boolean {
-  const pathTarget = typeof e.composedPath === 'function' ? e.composedPath()[0] : null;
-  return isEditableElement(pathTarget ?? e.target);
-}
-
 function isOpenShortcut(e: KeyboardEvent): boolean {
   if (e.defaultPrevented || e.repeat) return false;
   if (e.isComposing || e.keyCode === 229) return false;
@@ -235,6 +234,10 @@ export function handleKeyDown(e: KeyboardEvent): void {
   }
 
   if (e.key === 'Escape') {
+    if (el.langSelect && isSelectPopupOpen(el.langSelect)) {
+      clearSelectPopup(el.langSelect);
+      return;
+    }
     e.preventDefault();
     e.stopPropagation();
     closePanel(true);
@@ -242,28 +245,11 @@ export function handleKeyDown(e: KeyboardEvent): void {
   }
 
   if (e.key === 'Tab') {
-    const focusables = getPanelFocusable();
-    if (focusables.length === 0) {
-      e.preventDefault();
-      el.panel.focus({ preventScroll: true });
-      return;
-    }
-
-    const shadowRoot = el.panel.getRootNode() as ShadowRoot | Document;
-    const active = ('activeElement' in shadowRoot && shadowRoot.activeElement) || document.activeElement;
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-
-    if (e.shiftKey) {
-      if (active === first || active === el.panel || !el.panel.contains(active as Node)) {
-        e.preventDefault();
-        last.focus();
-      }
-    } else if (active === last || !el.panel.contains(active as Node)) {
-      e.preventDefault();
-      first.focus();
-    }
+    handlePanelTab(e, el.panel);
+    return;
   }
+
+  handlePanelArrowNavigation(e, el.panel);
 }
 
 const logoMarkup = [
@@ -306,7 +292,7 @@ export function buildButton(): HTMLButtonElement {
 
   const hint = document.createElement('kbd');
   hint.className = 'kw-btn-hint';
-  hint.textContent = getShortcutLabel();
+  renderShortcutHint(hint);
   hintInner.appendChild(hint);
   hintWrap.appendChild(hintInner);
 
@@ -357,7 +343,11 @@ export function buildPanel(currentLang: string, onLangChange: (code: string) => 
     if (o.v === currentLang) opt.selected = true;
     sel.appendChild(opt);
   }
-  sel.addEventListener('change', () => onLangChange(sel.value));
+  sel.addEventListener('change', () => {
+    clearSelectPopup(sel);
+    onLangChange(sel.value);
+  });
+  sel.addEventListener('blur', () => clearSelectPopup(sel));
   el.langSelect = sel;
 
   const cb = document.createElement('button');
