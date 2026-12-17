@@ -12,6 +12,34 @@ const EDITABLE_ROLES = '[role="textbox"], [role="searchbox"], [role="combobox"],
 
 const ARROW_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End']);
 
+let openSelectPopup: HTMLSelectElement | null = null;
+
+export function isSelectPopupOpen(select: HTMLSelectElement): boolean {
+  return openSelectPopup === select && select.isConnected;
+}
+
+export function clearSelectPopup(select?: HTMLSelectElement): void {
+  if (!select || openSelectPopup === select) {
+    openSelectPopup = null;
+  }
+}
+
+export function trackSelectPopupKey(e: KeyboardEvent, panel: HTMLElement): void {
+  const active = getActiveElementInPanel(panel);
+  if (!(active instanceof HTMLSelectElement) || !active.classList.contains('kw-lang')) return;
+
+  if (isSelectPopupOpen(active)) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      openSelectPopup = null;
+    }
+    return;
+  }
+
+  if (e.key === ' ' || e.key === 'Enter' || e.key === 'F4' || (e.altKey && e.key === 'ArrowDown')) {
+    openSelectPopup = active;
+  }
+}
+
 export function isEditableElement(node: EventTarget | null): boolean {
   if (!(node instanceof Element)) return false;
   if (node.closest('input, textarea, select')) return true;
@@ -234,12 +262,20 @@ export function handlePanelTab(e: KeyboardEvent, panel: HTMLElement): void {
 }
 
 export function handlePanelArrowNavigation(e: KeyboardEvent, panel: HTMLElement): void {
+  trackSelectPopupKey(e, panel);
+
   if (!ARROW_KEYS.has(e.key)) return;
   if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
 
   const active = getActiveElementInPanel(panel);
   if (!active || (active !== panel && !panel.contains(active))) return;
-  if (isInsideEditableTarget(e)) return;
+
+  const isClosedLangSelect =
+    active instanceof HTMLSelectElement &&
+    active.classList.contains('kw-lang') &&
+    !isSelectPopupOpen(active);
+
+  if (!isClosedLangSelect && isInsideEditableTarget(e)) return;
 
   if (active === panel) {
     e.preventDefault();
@@ -291,7 +327,7 @@ export function handlePanelArrowNavigation(e: KeyboardEvent, panel: HTMLElement)
     }
   }
 
-  // Header controls (e.g. .kw-close; .kw-lang is skipped above by isInsideEditableTarget)
+  // Header controls (.kw-lang when closed and .kw-close)
   const hdr = active.closest<HTMLElement>('.kw-hdr');
   if (hdr) {
     const hdrControls = getPanelFocusable(hdr);
@@ -300,16 +336,15 @@ export function handlePanelArrowNavigation(e: KeyboardEvent, panel: HTMLElement)
 
     switch (e.key) {
       case 'ArrowLeft':
-        if (idx - 1 >= 0) {
-          e.preventDefault();
-          focusElement(hdrControls[idx - 1]);
-        }
+        e.preventDefault();
+        if (idx - 1 >= 0) focusElement(hdrControls[idx - 1]);
         return;
       case 'ArrowRight':
-        if (idx + 1 < hdrControls.length) {
-          e.preventDefault();
-          focusElement(hdrControls[idx + 1]);
-        }
+        e.preventDefault();
+        if (idx + 1 < hdrControls.length) focusElement(hdrControls[idx + 1]);
+        return;
+      case 'ArrowUp':
+        e.preventDefault();
         return;
       case 'Home':
         e.preventDefault();

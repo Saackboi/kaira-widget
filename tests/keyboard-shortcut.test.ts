@@ -508,14 +508,32 @@ describe('Keyboard shortcut & discoverability', () => {
     // Open widget
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'A', code: 'KeyA', altKey: true, shiftKey: true, bubbles: true, cancelable: true }));
 
-    // Arrow keys inside <select class="kw-lang"> are NOT intercepted
+    // Closed <select class="kw-lang">: arrow keys navigate out without mutating selection
     langSelect.focus();
-    const selectArrow = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true });
-    langSelect.dispatchEvent(selectArrow);
-    expect(selectArrow.defaultPrevented).toBe(false);
-    const selectArrowUp = new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true });
-    langSelect.dispatchEvent(selectArrowUp);
-    expect(selectArrowUp.defaultPrevented).toBe(false);
+    const closedDown = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true });
+    document.dispatchEvent(closedDown);
+    expect(closedDown.defaultPrevented).toBe(true);
+    expect(root.activeElement).not.toBe(langSelect);
+
+    langSelect.focus();
+    const closedRight = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true });
+    document.dispatchEvent(closedRight);
+    expect(closedRight.defaultPrevented).toBe(true);
+    expect(root.activeElement).toBe(root.querySelector('.kw-close'));
+
+    // Open <select class="kw-lang"> via Space: native ArrowDown/ArrowUp are NOT intercepted, and Escape closes popup only
+    langSelect.focus();
+    langSelect.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, composed: true, cancelable: true }));
+    const openDown = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, composed: true, cancelable: true });
+    langSelect.dispatchEvent(openDown);
+    expect(openDown.defaultPrevented).toBe(false);
+    const openUp = new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, composed: true, cancelable: true });
+    langSelect.dispatchEvent(openUp);
+    expect(openUp.defaultPrevented).toBe(false);
+
+    const panel = root.getElementById('kaira-panel') as HTMLDivElement;
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    expect(panel.classList.contains('kaira-panel--open')).toBe(true);
 
     // ArrowUp from top row of profiles reaches header controls (.kw-lang and .kw-close)
     const profiles = Array.from(root.querySelectorAll('.kw-prof-tile')) as HTMLButtonElement[];

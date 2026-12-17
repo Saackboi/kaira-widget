@@ -4,10 +4,12 @@
 import { PREFIX, HINT_STORAGE_KEY, el, pref } from '../state';
 import { LANG } from '../lang';
 import {
+  clearSelectPopup,
   getInitialPanelFocus,
   handlePanelArrowNavigation,
   handlePanelTab,
   isInsideEditableTarget,
+  isSelectPopupOpen,
 } from './keyboard';
 
 const HINT_START_DELAY_MS = 350;
@@ -166,6 +168,7 @@ export function openPanel(): void {
 
 export function closePanel(restoreFocus = true): void {
   if (!el.panel || !el.btn || !isPanelOpen()) return;
+  clearSelectPopup();
 
   const shadowRoot = el.panel.getRootNode() as ShadowRoot | Document;
   const focusWasInside =
@@ -231,6 +234,10 @@ export function handleKeyDown(e: KeyboardEvent): void {
   }
 
   if (e.key === 'Escape') {
+    if (el.langSelect && isSelectPopupOpen(el.langSelect)) {
+      clearSelectPopup(el.langSelect);
+      return;
+    }
     e.preventDefault();
     e.stopPropagation();
     closePanel(true);
@@ -336,7 +343,11 @@ export function buildPanel(currentLang: string, onLangChange: (code: string) => 
     if (o.v === currentLang) opt.selected = true;
     sel.appendChild(opt);
   }
-  sel.addEventListener('change', () => onLangChange(sel.value));
+  sel.addEventListener('change', () => {
+    clearSelectPopup(sel);
+    onLangChange(sel.value);
+  });
+  sel.addEventListener('blur', () => clearSelectPopup(sel));
   el.langSelect = sel;
 
   const cb = document.createElement('button');
