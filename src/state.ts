@@ -34,6 +34,7 @@ export function resolveAssetUrl(filename: string): string {
 }
 
 export const STORAGE_KEY = `${PREFIX}-prefs`;
+export const HINT_STORAGE_KEY = `${PREFIX}-shortcut-hint-seen`;
 
 export const TEXT_SIZE_LEVELS = [16, 18, 20, 22];
 
