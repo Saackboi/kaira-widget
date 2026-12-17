@@ -5,11 +5,16 @@ import { registry, type Control, type ControlSection } from '../controls/base';
 import { LANG } from '../lang';
 import { tileHTML, sectionHTML } from './templates';
 
-const SECTION_LABELS: Record<ControlSection, string> = {
-  vision: LANG.sectionVision,
-  reading: LANG.sectionReading,
-  navigation: LANG.sectionNavigation,
-};
+function getSectionLabel(section: ControlSection): string {
+  switch (section) {
+    case 'vision':
+      return LANG.sectionVision;
+    case 'reading':
+      return LANG.sectionReading;
+    case 'navigation':
+      return LANG.sectionNavigation;
+  }
+}
 
 // Read current state from pref, return [active, badgeText].
 function tileState(control: Control): [boolean, string] {
@@ -86,7 +91,7 @@ export function buildSection(section: ControlSection): HTMLElement | null {
   }).join('');
 
   const wrapper = document.createElement('div');
-  wrapper.innerHTML = sectionHTML(SECTION_LABELS[section], tilesHtml);
+  wrapper.innerHTML = sectionHTML(getSectionLabel(section), tilesHtml);
 
   // Bind events after DOM insertion.
   const tileEls = wrapper.querySelectorAll('.kw-tile');

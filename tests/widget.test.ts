@@ -691,3 +691,140 @@ describe('Typography controls (textSize, spacing, dyslexiaFont)', () => {
     expect(dyslexia!.css).toContain('#kaira-host');
   });
 });
+
+describe('Reading & Navigation Refinements', () => {
+  it('updates reading guide on mousemove, touchmove, and focusin without leaking listeners', () => {
+    const root = getWidgetRoot()!;
+    const tile = root.querySelector('[data-control="readingGuide"]') as HTMLButtonElement;
+    const focusTarget = document.createElement('button');
+    focusTarget.textContent = 'Focus target';
+    focusTarget.getBoundingClientRect = () => ({
+      top: 200, bottom: 240, left: 10, right: 110, width: 100, height: 40, x: 10, y: 200, toJSON: () => ({}),
+    });
+    document.body.appendChild(focusTarget);
+
+    try {
+      tile.click();
+      const guide = document.getElementById('kaira-reading-guide')!;
+      expect(guide).not.toBeNull();
+      expect(guide.style.display).toBe('block');
+
+      document.dispatchEvent(new MouseEvent('mousemove', { clientY: 120, bubbles: true }));
+      expect(guide.style.top).toBe('106px');
+
+      const touchEvt = new Event('touchmove', { bubbles: true }) as unknown as TouchEvent;
+      Object.defineProperty(touchEvt, 'touches', { value: [{ clientY: 300 }] });
+      document.dispatchEvent(touchEvt);
+      expect(guide.style.top).toBe('286px');
+
+      focusTarget.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      expect(guide.style.top).toBe('206px');
+
+      // Disable and verify listeners are cleaned up
+      tile.click();
+      expect(guide.style.display).toBe('none');
+      document.dispatchEvent(new MouseEvent('mousemove', { clientY: 50, bubbles: true }));
+      expect(guide.style.top).toBe('206px');
+    } finally {
+      focusTarget.remove();
+    }
+  });
+
+  it('describes images accurately without inventing filenames or treating empty alt as missing', () => {
+    const root = getWidgetRoot()!;
+    const tile = root.querySelector('[data-control="hideImages"]') as HTMLButtonElement;
+
+    const imgAlt = document.createElement('img');
+    imgAlt.src = 'https://example.com/photo.jpg';
+    imgAlt.alt = 'Mountain sunrise';
+
+    const imgDecorative = document.createElement('img');
+    imgDecorative.src = 'https://example.com/spacer.png';
+    imgDecorative.alt = '';
+
+    const imgMissing = document.createElement('img');
+    imgMissing.src = 'https://example.com/secret-file-name.png';
+
+    const linkWithImg = document.createElement('a');
+    linkWithImg.href = '#';
+    linkWithImg.appendChild(imgAlt);
+
+    document.body.append(linkWithImg, imgDecorative, imgMissing);
+
+    try {
+      tile.click();
+      const tooltip = document.getElementById('kaira-img-tooltip')!;
+      expect(tooltip).not.toBeNull();
+
+      // Keyboard focus on link containing image
+      linkWithImg.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      expect(tooltip.style.display).toBe('block');
+      expect(tooltip.textContent).toBe('Mountain sunrise');
+
+      // Escape dismisses tooltip
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      expect(tooltip.style.display).toBe('none');
+
+      // Decorative alt="" is not treated as missing alt
+      imgDecorative.dispatchEvent(new MouseEvent('mousemove', { clientX: 40, clientY: 40, bubbles: true }));
+      expect(tooltip.style.display).toBe('block');
+      expect(tooltip.textContent).toBe('[Decorative image]');
+
+      // Missing alt does not invent filename
+      imgMissing.dispatchEvent(new MouseEvent('mousemove', { clientX: 60, clientY: 60, bubbles: true }));
+      expect(tooltip.style.display).toBe('block');
+      expect(tooltip.textContent).toBe('[Image without description]');
+      expect(tooltip.textContent).not.toContain('secret-file-name.png');
+
+      // Disable cleans up
+      tile.click();
+      expect(tooltip.style.display).toBe('none');
+      imgAlt.dispatchEvent(new MouseEvent('mousemove', { clientX: 20, clientY: 20, bubbles: true }));
+      expect(tooltip.style.display).toBe('none');
+    } finally {
+      linkWithImg.remove();
+      imgDecorative.remove();
+      imgMissing.remove();
+    }
+  });
+
+  it('uses non-layout-shifting CSS for highlightLinks and highlightTitles and restores on disable', async () => {
+    await import('../src/controls/highlight-links');
+    await import('../src/controls/highlight-titles');
+    const { registry } = await import('../src/controls/base');
+    const linksCtrl = registry.find((c) => c.id === 'highlightLinks')!;
+    const titlesCtrl = registry.find((c) => c.id === 'highlightTitles')!;
+
+    expect(linksCtrl.css).not.toContain('padding');
+    expect(titlesCtrl.css).not.toContain('padding');
+
+    const root = getWidgetRoot()!;
+    const linksTile = root.querySelector('[data-control="highlightLinks"]') as HTMLButtonElement;
+    const titlesTile = root.querySelector('[data-control="highlightTitles"]') as HTMLButtonElement;
+
+    linksTile.click();
+    titlesTile.click();
+    expect(document.documentElement.classList.contains('kaira-highlight-links')).toBe(true);
+    expect(document.documentElement.classList.contains('kaira-highlight-titles')).toBe(true);
+
+    linksTile.click();
+    titlesTile.click();
+    expect(document.documentElement.classList.contains('kaira-highlight-links')).toBe(false);
+    expect(document.documentElement.classList.contains('kaira-highlight-titles')).toBe(false);
+  });
+
+  it('updates section headers dynamically when switching language', () => {
+    const root = getWidgetRoot()!;
+    const langSelect = root.querySelector('.kw-lang') as HTMLSelectElement;
+
+    langSelect.value = 'es';
+    langSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    const esHeaders = Array.from(root.querySelectorAll('.kw-section-title')).map((el) => el.textContent);
+    expect(esHeaders).toEqual(['Visión', 'Lectura', 'Navegación']);
+
+    langSelect.value = 'en';
+    langSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    const enHeaders = Array.from(root.querySelectorAll('.kw-section-title')).map((el) => el.textContent);
+    expect(enHeaders).toEqual(['Vision', 'Reading', 'Navigation']);
+  });
+});

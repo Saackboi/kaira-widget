@@ -17,6 +17,7 @@ export const ES: Partial<LangPack> = {
   textSizeDecrease: 'Reducir texto',
   textSizeIncrease: 'Agrandar texto',
   noImageAlt: '[Imagen sin descripción]',
+  decorativeImage: '[Imagen decorativa]',
   controls: {
     contrast: 'Alto Contraste',
     textSize: 'Agrandar Texto',

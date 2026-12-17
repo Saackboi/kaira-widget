@@ -1,4 +1,4 @@
-// Adds underline, blue color, and background to every <a> element.
+// Adds non-layout-shifting underline and focus-safe ring to every <a> element.
 
 import { PREFIX } from '../state';
 import { register } from './base';
@@ -12,13 +12,13 @@ register({
   type: 'toggle',
   css: [
     `html.${PREFIX}-highlight-links a {`,
-    '  text-decoration: underline !important;',
-    '  text-decoration-color: #2563eb !important;',
+    '  text-decoration-line: underline !important;',
+    '  text-decoration-style: solid !important;',
     '  text-decoration-thickness: 2px !important;',
-    '  color: #1d4ed8 !important;',
-    '  background-color: #eff6ff !important;',
-    '  padding: 0 2px !important;',
-    '  border-radius: 2px !important;',
+    '  text-underline-offset: 3px !important;',
+    '  text-decoration-color: currentColor !important;',
+    '  box-shadow: 0 0 0 2px #3b82f6 !important;',
+    '  border-radius: 3px !important;',
     '}',
   ].join('\n'),
   apply(on: boolean | string) {
