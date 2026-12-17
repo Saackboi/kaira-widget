@@ -13,6 +13,10 @@
     "js": ["kaira.js"],
     "run_at": "document_end"
   }],
+  "web_accessible_resources": [
+    "OpenDyslexic-Regular.woff2",
+    "OpenDyslexic-Bold.woff2"
+  ],
   "browser_specific_settings": {
     "gecko": {
       "id": "kaira-widget@kaira.io"

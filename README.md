@@ -4,13 +4,27 @@ A lightweight, embeddable accessibility widget that adds a floating toolbar to a
 
 ## Quick start
 
-Add the built script to your HTML and a floating button appears at the bottom-right corner:
+Pin to a specific release artifact version (for example, `0.1.0`) and co-host the `dist/` files in the same directory so the self-hosted OpenDyslexic font files resolve alongside `kaira.js`:
 
-```html
-<script src="kaira.js" data-site-key="YOUR_SITE_KEY"></script>
+```text
+/vendor/kaira/0.1.0/
+├── kaira.js
+├── OpenDyslexic-Regular.woff2
+├── OpenDyslexic-Bold.woff2
+└── OpenDyslexic-OFL.txt
 ```
 
-No CSS imports or additional setup required — the widget injects everything it needs.
+Embed the script from that pinned directory (unkeyed standalone install, or with `data-site-key` to fetch site theme configuration from `https://api.kaira.io`):
+
+```html
+<!-- Unkeyed standalone install -->
+<script src="/vendor/kaira/0.1.0/kaira.js"></script>
+
+<!-- Keyed install (fetches site theme from api.kaira.io) -->
+<script src="/vendor/kaira/0.1.0/kaira.js" data-site-key="YOUR_SITE_KEY"></script>
+```
+
+No CSS imports or additional setup required — the widget injects everything it needs, and `OpenDyslexic` is loaded from the co-hosted `.woff2` files only when the Dyslexia Font control (or Dyslexia profile) is enabled.
 
 ## Features
 
@@ -40,11 +54,14 @@ The `index.html` page is a local playground where you can test all controls duri
 
 ## Output
 
-`dist/kaira.js` — a self-contained IIFE bundle that can be:
-- Loaded with a `<script>` tag
-- Injected via browser extension
-- Bundled into a WordPress plugin
+`dist/` — self-contained IIFE bundle and co-hosted font assets:
+- `kaira.js` — standalone script that can be loaded with a `<script>` tag, injected via browser extension, or bundled into a WordPress plugin
+- `OpenDyslexic-Regular.woff2` and `OpenDyslexic-Bold.woff2` — self-hosted OpenDyslexic `v0.91.12` fonts (no OpenDyslexic CDN requests)
+- `OpenDyslexic-OFL.txt` — upstream SIL Open Font License 1.1 notice
+
+Running `npm run build` also packages these assets into `extensions/chrome/`, `extensions/edge/`, and `extensions/firefox/`.
 
 ## License
 
-MIT
+- KAIRA Widget: [MIT](LICENSE)
+- Bundled OpenDyslexic (`v0.91.12`): [SIL Open Font License 1.1](public/OpenDyslexic-OFL.txt) — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for provenance and checksums.

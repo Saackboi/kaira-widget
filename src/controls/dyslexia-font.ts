@@ -1,10 +1,7 @@
-// Loads and applies OpenDyslexic font, excluding icon/symbol font families.
-//
-// Font files are referenced from the same directory as this script.
-// To host them yourself, place the .woff2 files next to kaira.js and
-// uncomment the src lines below.
+// Loads and applies self-hosted OpenDyslexic (v0.91.12), excluding icon/symbol font families.
+// Font files are co-hosted with kaira.js or bundled as extension web-accessible resources.
 
-import { PREFIX } from '../state';
+import { PREFIX, resolveAssetUrl } from '../state';
 import { register } from './base';
 import { LANG } from '../lang';
 
@@ -45,24 +42,27 @@ register({
 
     if (on) {
       if (!existing) {
+        const regularUrl = resolveAssetUrl('OpenDyslexic-Regular.woff2');
+        const boldUrl = resolveAssetUrl('OpenDyslexic-Bold.woff2');
         const style = document.createElement('style');
         style.id = STYLE_ID;
         style.textContent = [
           `@font-face {`,
           `  font-family: 'OpenDyslexic';`,
-          // Place your OpenDyslexic font files next to kaira.js:
-          `  src: url('OpenDyslexic-Regular.woff2') format('woff2');`,
+          `  src: url('${regularUrl}') format('woff2');`,
           `  font-weight: normal;`,
           `  font-style: normal;`,
+          `  font-display: swap;`,
           `}`,
           `@font-face {`,
           `  font-family: 'OpenDyslexic';`,
-          `  src: url('OpenDyslexic-Bold.woff2') format('woff2');`,
+          `  src: url('${boldUrl}') format('woff2');`,
           `  font-weight: bold;`,
           `  font-style: normal;`,
+          `  font-display: swap;`,
           `}`,
           `html.${HTML_CLASS},`,
-          `html.${HTML_CLASS} *:not(.material-symbols-outlined):not(.material-icons):not(.fa):not(.fab):not(.fas):not(.far):not(.fal):not(.fad):not(.bi):not([class*=" icon-"]):not([class^="icon-"]) {`,
+          `html.${HTML_CLASS} *:not(${ICON_FONT_SELECTORS.join('):not(')}) {`,
           '  font-family: "OpenDyslexic", sans-serif !important;',
           '  line-height: 1.6 !important;',
           '}',

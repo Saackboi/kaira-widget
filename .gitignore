@@ -8,3 +8,5 @@ dist/
 *.tsbuildinfo
 extensions/*/kaira.js
 extensions/*/icon*.png
+extensions/*/OpenDyslexic-*.woff2
+extensions/*/OpenDyslexic-OFL.txt
