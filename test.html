@@ -3,94 +3,413 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KAIRA Widget Test</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      font-family: system-ui, sans-serif;
-      max-width: 720px;
-      margin: 0 auto;
-      padding: 40px 20px;
-      line-height: 1.6;
-      color: #1f2937;
-    }
-    h1 { font-size: 2rem; margin-bottom: 0.5rem; }
-    h2 { font-size: 1.25rem; margin: 2rem 0 0.5rem; }
-    p { margin-bottom: 1rem; }
-    .card {
-      background: #f3f4f6;
-      border-radius: 8px;
-      padding: 16px;
-      margin-bottom: 1rem;
-    }
-    .animate-box {
-      width: 80px;
-      height: 80px;
-      background: #3b82f6;
-      border-radius: 8px;
-      animation: bounce 1s infinite;
-    }
-    @keyframes bounce {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-20px); }
-    }
-    .marquee {
-      background: #e5e7eb;
-      padding: 8px 16px;
-      border-radius: 6px;
-      overflow: hidden;
-      white-space: nowrap;
-    }
-    .marquee span {
-      display: inline-block;
-      animation: scroll 4s linear infinite;
-    }
-    @keyframes scroll {
-      0% { transform: translateX(100%); }
-      100% { transform: translateX(-100%); }
-    }
-    .long-text {
-      background: #f9fafb;
-      padding: 20px;
-      border-radius: 8px;
-      font-size: 14px;
-    }
-    .long-text p { margin-bottom: 0.8rem; }
-  </style>
+  <title>KAIRA — More Readable, Navigable Pages</title>
+  <link rel="stylesheet" href="demo/test.css" />
+  <script src="demo/test.js" defer></script>
 </head>
-<body>
+<body id="top">
+  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
 
-  <h1>KAIRA Widget — Test</h1>
-  <p>Click the accessibility button at the bottom-right corner.</p>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="site-logo" href="#top">
+        <span class="logo-mark" aria-hidden="true">K</span>
+        <span>KAIRA</span>
+      </a>
 
-  <h2>Content</h2>
-  <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
-  <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>
+      <nav class="site-nav" aria-label="Primary">
+        <button
+          class="menu-button"
+          type="button"
+          popovertarget="site-menu"
+          popovertargetaction="toggle"
+          aria-controls="site-menu"
+        >
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="17" x2="20" y2="17" />
+          </svg>
+          <span>Menu</span>
+        </button>
 
-  <h2>Animated</h2>
-  <div class="card">
-    <p><strong>Bouncing box:</strong></p>
-    <div class="animate-box"></div>
-  </div>
-  <div class="card">
-    <p><strong>Marquee:</strong></p>
-    <div class="marquee"><span>Scrolling text — use "Pause Animations" to stop it.</span></div>
-  </div>
+        <ul id="site-menu" class="site-menu" popover="auto">
+          <li><a href="#principles"><span>Principles</span><span class="nav-index" aria-hidden="true">01</span></a></li>
+          <li><a href="#reading-lab"><span>Reading Lab</span><span class="nav-index" aria-hidden="true">02</span></a></li>
+          <li><a href="#media-motion"><span>Media &amp; Motion</span><span class="nav-index" aria-hidden="true">03</span></a></li>
+          <li><a href="#keyboard-lab"><span>Keyboard &amp; Form</span><span class="nav-index" aria-hidden="true">04</span></a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
 
-  <h2>Images</h2>
-  <div class="card">
-    <img src="https://placehold.co/600x200/1a1a2e/ffffff?text=Sample+Image" alt="Sample placeholder image" style="max-width:100%;border-radius:6px;" />
-    <p style="margin-top:8px;font-size:14px;color:#6b7280;">Hover the image to see its description.</p>
-  </div>
+  <main>
+    <section class="hero" aria-labelledby="main-content">
+      <div class="container">
+        <p class="eyebrow">KAIRA Editorial Demo</p>
+        <div class="hero-grid">
+          <div>
+            <h1 id="main-content" tabindex="-1">More readable, navigable pages for every reader.</h1>
+            <p class="hero-lead">
+              An open-source accessibility toolbar deserves a real editorial surface to test against.
+              Open the KAIRA button at the bottom-right corner to adjust text scale, contrast, spacing,
+              dyslexia typography, focus spotlighting, and motion across this page.
+            </p>
+            <div class="hero-actions">
+              <a class="btn-primary" href="#reading-lab">Read the essay</a>
+              <a class="btn-secondary" href="#keyboard-lab">Test keyboard focus</a>
+            </div>
+          </div>
 
-  <h2>Links</h2>
-  <p><a href="#">Example link one</a> — <a href="#">Another link</a></p>
+          <aside class="hero-aside" aria-label="How to use this demo">
+            <p class="hero-aside-title">Try the Widget</p>
+            <p>
+              Select the accessibility button in the bottom-right corner to test text scale, contrast,
+              reading guides, and focus spotlighting. This local demo uses self-hosted assets, and reader
+              preferences stay in your browser when no workspace key is configured.
+            </p>
+          </aside>
+        </div>
 
-  <h2>Long text</h2>
-  <div class="long-text">
-    <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vestibulum auctor est nec urna tincidunt, at venenatis nisi suscipit. Proin euismod, purus vel tincidunt ultrices, nunc nunc ultricies nunc, vitae aliquam nisl nunc vitae nunc.</p>
-    <p>Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>
-  </div>
+        <figure class="hero-media">
+          <img
+            src="demo/assets/hero-studio.webp"
+            alt="Sunlit pale oak reading desk against a slate-blue plaster wall with an open typography book, speckled ceramic mug, and matte brass task lamp."
+            width="1400"
+            height="788"
+            fetchpriority="high"
+          />
+          <figcaption class="media-caption">
+            Natural daylight, clear hierarchy, and unhurried whitespace—the physical cues that translate directly into comfortable web reading.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="principles" class="surface-ink" aria-labelledby="principles-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <p class="eyebrow">01 / Visual &amp; Structural Foundations</p>
+            <h2 id="principles-heading">Built on dark and light surfaces to stress-test contrast.</h2>
+          </div>
+          <p class="section-intro">
+            Accessibility adjustments rarely live on a single white card. Switching between warm paper and deep ink
+            lets you verify how KAIRA's Contrast, Dark Contrast, Monochrome, and Saturation modes behave across real sections.
+          </p>
+        </div>
+
+        <ul class="pillars-grid">
+          <li class="pillar-card">
+            <span class="pillar-index">01</span>
+            <h3>Legible rhythm</h3>
+            <p>
+              Long-form prose needs a comfortable measure, steady line height, and clear heading levels so eyes and screen
+              readers can scan without losing their place.
+            </p>
+          </li>
+          <li class="pillar-card">
+            <span class="pillar-index">02</span>
+            <h3>Predictable focus</h3>
+            <p>
+              Every interactive element here is a native link, button, or labeled control. Press <kbd>Tab</kbd> or enable
+              KAIRA's Super Focus to trace the sequential path down the page.
+            </p>
+          </li>
+          <li class="pillar-card">
+            <span class="pillar-index">03</span>
+            <h3>Calm motion</h3>
+            <p>
+              Ambient movement respects your operating system's reduced-motion setting by default and can be stopped at any
+              time with either the local button or KAIRA's Pause Animations toggle.
+            </p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="reading-lab" class="section-band" aria-labelledby="reading-heading">
+      <div class="container reading-layout">
+        <div class="reading-controls-card">
+          <p class="eyebrow">02 / Reading Lab</p>
+          <h2>Tune the column</h2>
+          <p>
+            Combine these local layout toggles with KAIRA's Text Size, Spacing, Dyslexia Font, and Reading Guide controls.
+          </p>
+
+          <div class="control-group" role="group" aria-labelledby="measure-label">
+            <span id="measure-label" class="control-label">Line measure</span>
+            <div class="segmented-row">
+              <button type="button" class="toggle-pill" data-measure="standard" aria-pressed="true">Editorial (64ch)</button>
+              <button type="button" class="toggle-pill" data-measure="narrow" aria-pressed="false">Compact (50ch)</button>
+            </div>
+          </div>
+
+          <div class="control-group" role="group" aria-labelledby="typeface-label">
+            <span id="typeface-label" class="control-label">Sample typeface</span>
+            <div class="segmented-row">
+              <button type="button" class="toggle-pill" data-font="sans" aria-pressed="true">System Sans</button>
+              <button type="button" class="toggle-pill" data-font="serif" aria-pressed="false">Editorial Serif</button>
+            </div>
+          </div>
+        </div>
+
+        <article id="essay-body" class="essay-body" aria-labelledby="reading-heading">
+          <h2 id="reading-heading">Why Comfortable Reading Is an Engineering Decision</h2>
+          <p>
+            Most pages become tiring to read long before a visitor consciously notices why. A paragraph stretches across
+            a wide monitor, a muted gray caption drops below readable contrast in afternoon glare, or a navigation bar
+            traps keyboard focus inside a hidden overlay.
+          </p>
+          <p>
+            Good defaults solve the majority of those friction points at the source. Semantic landmarks let assistive
+            technology jump directly to <a href="#principles">core principles</a> or <a href="#keyboard-lab">interactive controls</a>,
+            while fluid type scales smoothly from a 390-pixel phone screen up to a desktop display without breaking browser zoom.
+          </p>
+
+          <blockquote class="essay-quote">
+            “Accessibility tools work best when the underlying page already respects structure, natural language, and
+            the reader's own operating system preferences.”
+          </blockquote>
+
+          <h3>What happens when reader controls layer on top</h3>
+          <p>
+            Even well-proportioned pages cannot anticipate every lighting condition, visual preference, or motor need.
+            A reader might increase text size for a long train ride, switch on OpenDyslexic to anchor letterforms, or
+            enable a horizontal reading guide to track dense paragraphs line by line.
+          </p>
+          <ul class="essay-list">
+            <li>Headings stay sequential (<code lang="en">h1</code> through <code lang="en">h3</code>) so Highlight Titles reveals a clean outline.</li>
+            <li>Inline links—such as the <a href="https://www.w3.org/WAI/WCAG22/quickref/">WCAG 2.2 Quick Reference</a> and <a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility">MDN Accessibility Guide</a>—remain underlined and easy to spot with Highlight Links.</li>
+            <li>Fluid sizing with <code lang="en">clamp()</code> keeps zoom up to 200% intact without horizontal scrolling.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="media-motion" class="section-band section-band--tinted" aria-labelledby="media-heading">
+      <div class="container">
+        <div class="media-split">
+          <div>
+            <p class="eyebrow">03 / Media &amp; Motion</p>
+            <h2 id="media-heading">Informative photography, decorative texture, and pausable motion.</h2>
+            <p>
+              Hovering images while KAIRA's image-description mode is active displays each photograph's natural
+              <code>alt</code> attribute. Meaningful imagery carries a concise description of what it conveys, while
+              purely decorative textures use an empty <code>alt=""</code> attribute so screen readers skip them cleanly.
+            </p>
+            <p>
+              Below, an ambient typography strip animates only when your system allows motion, and stops immediately
+              when you press the local pause button or toggle Pause Animations in KAIRA.
+            </p>
+          </div>
+
+          <figure class="specimen-figure">
+            <img
+              src="demo/assets/editorial-specimens.webp"
+              alt="Off-white cotton typography specimen sheets showing serif and sans-serif alphabets, a walnut ruler, a matte black fountain pen, and a cobalt blue ribbon on warm limestone."
+              width="1000"
+              height="750"
+            />
+            <figcaption class="media-caption">
+              Informative image: printed type specimens and measuring tools photographed in soft studio light.
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="decorative-banner">
+          <img
+            src="demo/assets/decorative-folds.webp"
+            alt=""
+            width="1280"
+            height="400"
+          />
+          <p class="decorative-note">
+            Decorative sample above: layered paper folds with <code>alt=""</code> so you can verify how KAIRA handles decorative media.
+          </p>
+        </div>
+
+        <div class="motion-panel">
+          <div class="motion-header">
+            <div>
+              <h3>Ambient Reading Cadence</h3>
+              <p>
+                <span id="pulse-dot" class="pulse-dot" aria-hidden="true"></span>
+                Runs gently when <code>prefers-reduced-motion: no-preference</code> is active.
+              </p>
+            </div>
+            <button type="button" id="motion-toggle" class="btn-secondary">Pause preview motion</button>
+          </div>
+
+          <div class="ticker-viewport" aria-label="Editorial typography principles ticker">
+            <div id="ticker-track" class="ticker-track">
+              <span>01. Clear landmarks</span>
+              <span>02. Generous line height</span>
+              <span>03. Visible focus rings</span>
+              <span>04. Natural alt descriptions</span>
+              <span>05. Pausable motion</span>
+              <span>01. Clear landmarks</span>
+              <span>02. Generous line height</span>
+              <span>03. Visible focus rings</span>
+              <span>04. Natural alt descriptions</span>
+              <span>05. Pausable motion</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="keyboard-lab" class="section-band" aria-labelledby="keyboard-heading">
+      <div class="container lab-grid">
+        <div>
+          <p class="eyebrow">04 / Keyboard &amp; Form Lab</p>
+          <h2 id="keyboard-heading">Verify focus order, disclosures, and labeled inputs.</h2>
+          <p>
+            Use <kbd>Tab</kbd>, <kbd>Shift</kbd> + <kbd>Tab</kbd>, <kbd>Enter</kbd>, and <kbd>Space</kbd> to move
+            through the disclosure items and the local check-in form.
+          </p>
+
+          <div class="faq-list">
+            <div class="faq-item">
+              <h3 class="faq-heading">
+                <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-1">
+                  <span>How do I test Super Focus on this page?</span>
+                  <span class="faq-icon" aria-hidden="true">+</span>
+                </button>
+              </h3>
+              <div id="faq-panel-1" class="faq-panel" hidden>
+                <div class="faq-panel-inner">
+                  <p>
+                    Open KAIRA, enable Super Focus, and press <kbd>Tab</kbd> across the header links, segmented buttons,
+                    disclosure triggers, and form fields. A high-visibility spotlight follows the active element.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <h3 class="faq-heading">
+                <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-2">
+                  <span>Why are styles and scripts in external files?</span>
+                  <span class="faq-icon" aria-hidden="true">+</span>
+                </button>
+              </h3>
+              <div id="faq-panel-2" class="faq-panel" hidden>
+                <div class="faq-panel-inner">
+                  <p>
+                    Keeping demo styles in <code>demo/test.css</code> and scripts in <code>demo/test.js</code> avoids
+                    inline script or style blocks, making this page ready for strict Content Security Policy testing.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <h3 class="faq-heading">
+                <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-3">
+                  <span>Does this demo send any analytics or form data?</span>
+                  <span class="faq-icon" aria-hidden="true">+</span>
+                </button>
+              </h3>
+              <div id="faq-panel-3" class="faq-panel" hidden>
+                <div class="faq-panel-inner">
+                  <p>
+                    No. All assets are self-hosted locally, and the reading note form beside this panel updates a local
+                    status region in memory without making any network requests.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <form id="notes-form" class="notes-form" novalidate>
+          <h3>Local Reading Note</h3>
+          <div class="field">
+            <label for="reader-name">Name (optional)</label>
+            <input
+              id="reader-name"
+              name="readerName"
+              type="text"
+              autocomplete="name"
+              aria-describedby="reader-name-hint"
+            />
+            <p id="reader-name-hint" class="field-hint">Used only in the confirmation message below.</p>
+          </div>
+
+          <div class="field">
+            <label for="reader-note">Observation</label>
+            <textarea
+              id="reader-note"
+              name="readerNote"
+              rows="3"
+              aria-describedby="reader-note-hint"
+              required
+            ></textarea>
+            <p id="reader-note-hint" class="field-hint">Record how a KAIRA control affected readability on this page.</p>
+          </div>
+
+          <fieldset class="surface-fieldset">
+            <legend>Preferred reading surface</legend>
+            <div class="radio-row">
+              <label class="radio-option">
+                <input type="radio" name="surface" value="warm paper" checked />
+                <span>Warm paper</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="surface" value="deep ink" />
+                <span>Deep ink</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="surface" value="high contrast" />
+                <span>High contrast</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <button type="submit" class="btn-primary">Save note locally</button>
+          <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <p class="footer-title">KAIRA Widget</p>
+          <p>
+            Open-source accessibility toolbar built in vanilla TypeScript. Embeddable on any website via a single script,
+            browser extension, or plugin.
+          </p>
+        </div>
+
+        <div>
+          <p class="footer-title">On This Page</p>
+          <ul class="footer-links">
+            <li><a href="#principles">Visual Principles</a></li>
+            <li><a href="#reading-lab">Reading Lab</a></li>
+            <li><a href="#media-motion">Media &amp; Motion</a></li>
+            <li><a href="#keyboard-lab">Keyboard &amp; Form</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="footer-title">Quick Tips</p>
+          <ul class="footer-links">
+            <li><a href="#top">Back to top</a></li>
+            <li><a href="https://www.w3.org/WAI/WCAG22/quickref/">WCAG 2.2 Reference</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-meta">
+        <span>KAIRA Local Demo — self-hosted assets; preferences stay in your browser when unkeyed.</span>
+        <span>Open-source accessibility toolbar</span>
+      </div>
+    </div>
+  </footer>
 
   <script src="dist/kaira.js"></script>
 </body>
