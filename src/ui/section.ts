@@ -104,6 +104,7 @@ export function buildProfilesSection(): HTMLElement | null {
 export function syncTileStates(): void {
   if (!el.container) return;
   for (const control of registry) {
+    if (control.syncUI && control.type !== 'cycle') control.syncUI();
     const tile = el.container.querySelector(`[data-control="${control.id}"]`);
     if (!tile) continue;
     const badge = tile.querySelector('.kw-tile-badge');

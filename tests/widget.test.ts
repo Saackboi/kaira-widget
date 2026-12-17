@@ -150,11 +150,13 @@ describe('Profiles', () => {
     const reset = root.querySelector('.kw-reset') as HTMLButtonElement;
 
     lowVision.click();
-    expect(document.documentElement.style.fontSize).toBe('20px');
+    expect(document.documentElement.style.fontSize).toBe('18.75px');
+    expect(root.querySelector('.kw-tsize-disp')?.textContent).toBe('2/3');
     expect(document.documentElement.classList.contains('kaira-contrast')).toBe(true);
 
     adhd.click();
     expect(document.documentElement.style.fontSize).toBe('15px');
+    expect(root.querySelector('.kw-tsize-disp')?.textContent).toBe('Off');
     expect(document.documentElement.classList.contains('kaira-contrast')).toBe(false);
     expect(document.documentElement.classList.contains('kaira-paused')).toBe(true);
     expect(lowVision.getAttribute('aria-pressed')).toBe('false');
@@ -424,5 +426,117 @@ describe('Vision filter composition and isolation', () => {
     expect(document.getElementById('kaira-filter-overlay')!.style.backdropFilter).toBe('saturate(0.3)');
 
     resetBtn.click();
+  });
+});
+
+describe('Typography controls (textSize, spacing, dyslexiaFont)', () => {
+  it('clamps textSize steps at 0 and 3 and syncs aria-disabled and counter', () => {
+    const root = getWidgetRoot()!;
+    const minus = root.querySelector('.kw-tsize-btn:first-child') as HTMLButtonElement;
+    const plus = root.querySelector('.kw-tsize-btn:last-child') as HTMLButtonElement;
+    const disp = root.querySelector('.kw-tsize-disp') as HTMLSpanElement;
+    const reset = root.querySelector('.kw-reset') as HTMLButtonElement;
+
+    reset.click();
+    expect(disp.textContent).toBe('Off');
+    expect(minus.getAttribute('aria-disabled')).toBe('true');
+    expect(plus.getAttribute('aria-disabled')).toBe('false');
+
+    // Minus at 0 stays clamped at Off (does not wrap to 3/3)
+    minus.click();
+    expect(disp.textContent).toBe('Off');
+    expect(minus.getAttribute('aria-disabled')).toBe('true');
+
+    // Step up to 3/3 and clamp
+    plus.click();
+    expect(disp.textContent).toBe('1/3');
+    expect(minus.getAttribute('aria-disabled')).toBe('false');
+    plus.click();
+    expect(disp.textContent).toBe('2/3');
+    plus.click();
+    expect(disp.textContent).toBe('3/3');
+    expect(plus.getAttribute('aria-disabled')).toBe('true');
+
+    // Plus at 3/3 stays clamped
+    plus.click();
+    expect(disp.textContent).toBe('3/3');
+
+    reset.click();
+    expect(disp.textContent).toBe('Off');
+  });
+
+  it('scales mixed units without accumulation and restores !important and host updates', async () => {
+    const root = getWidgetRoot()!;
+    const plus = root.querySelector('.kw-tsize-btn:last-child') as HTMLButtonElement;
+    const reset = root.querySelector('.kw-reset') as HTMLButtonElement;
+
+    const pxEl = document.createElement('p');
+    pxEl.style.setProperty('font-size', '14px', 'important');
+    const remEl = document.createElement('p');
+    remEl.style.setProperty('font-size', '1.25rem');
+    const iconEl = document.createElement('span');
+    iconEl.className = 'material-symbols-outlined';
+    iconEl.style.fontSize = '24px';
+    document.body.append(pxEl, remEl, iconEl);
+
+    try {
+      // Step to 1 (1.125x), then 2 (1.25x), then 3 (1.375x)
+      plus.click();
+      expect(pxEl.style.getPropertyValue('font-size')).toBe('15.75px');
+      expect(pxEl.style.getPropertyPriority('font-size')).toBe('important');
+      expect(iconEl.style.fontSize).toBe('24px');
+
+      plus.click();
+      expect(pxEl.style.getPropertyValue('font-size')).toBe('17.5px');
+
+      plus.click();
+      expect(pxEl.style.getPropertyValue('font-size')).toBe('19.25px');
+
+      // Host updates inline font-size while active -> re-scales from new baseline and restores new value
+      remEl.style.setProperty('font-size', '20px');
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(remEl.style.getPropertyValue('font-size')).toBe('27.5px');
+
+      // Dynamic element added while active
+      const dynamicP = document.createElement('p');
+      dynamicP.style.fontSize = '12px';
+      document.body.appendChild(dynamicP);
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(dynamicP.style.getPropertyValue('font-size')).toBe('16.5px');
+
+      // Reset restores exact prior !important and host-updated values
+      reset.click();
+      expect(pxEl.style.getPropertyValue('font-size')).toBe('14px');
+      expect(pxEl.style.getPropertyPriority('font-size')).toBe('important');
+      expect(remEl.style.getPropertyValue('font-size')).toBe('20px');
+      expect(dynamicP.style.getPropertyValue('font-size')).toBe('12px');
+      expect(iconEl.style.fontSize).toBe('24px');
+    } finally {
+      reset.click();
+      pxEl.remove();
+      remEl.remove();
+      iconEl.remove();
+    }
+  });
+
+  it('keeps spacing targeted to readable text and dyslexiaFont free of line-height overrides', async () => {
+    await import('../src/controls/spacing');
+    await import('../src/controls/dyslexia-font');
+    const { registry } = await import('../src/controls/base');
+    const spacing = registry.find((c) => c.id === 'spacing');
+    const dyslexia = registry.find((c) => c.id === 'dyslexiaFont');
+    expect(spacing).toBeDefined();
+    expect(dyslexia).toBeDefined();
+
+    expect(spacing!.css).toContain('line-height: 1.8 !important');
+    expect(spacing!.css).toContain('letter-spacing: normal !important');
+    expect(spacing!.css).toContain('[class*="lucide"]');
+
+    expect(dyslexia!.css).not.toContain('line-height');
+    expect(dyslexia!.css).toContain('[class*="lucide"]');
+    expect(dyslexia!.css).toContain('svg');
+    expect(dyslexia!.css).toContain('#kaira-host');
   });
 });

@@ -1,13 +1,25 @@
-// Loads and applies self-hosted OpenDyslexic (v0.91.12), excluding icon/symbol font families.
+// Loads and applies self-hosted OpenDyslexic (v0.91.12), excluding widget UI, SVG, and icon fonts.
 // Font files are co-hosted with kaira.js or bundled as extension web-accessible resources.
 
 import { PREFIX, resolveAssetUrl } from '../state';
 import { SCRIPT_NONCE } from '../styles';
 import { register } from './base';
+import { ICON_EXCLUDE_SELECTORS, WIDGET_EXCLUDE_SELECTORS } from './exclusions';
 import { LANG } from '../lang';
 
 const STYLE_ID = `${PREFIX}-dyslexia-font`;
 const HTML_CLASS = `${PREFIX}-dyslexia-font`;
+
+const EXCLUDE_NOT = [...WIDGET_EXCLUDE_SELECTORS, ...ICON_EXCLUDE_SELECTORS]
+  .map((sel) => `:not(${sel})`)
+  .join('');
+
+const DYSLEXIA_FONT_RULE = [
+  `html.${HTML_CLASS},`,
+  `html.${HTML_CLASS} *${EXCLUDE_NOT} {`,
+  '  font-family: "OpenDyslexic", sans-serif !important;',
+  '}',
+].join('\n');
 
 let fontsRegistered = false;
 
@@ -36,34 +48,13 @@ function loadFontsViaApi(): boolean {
   return true;
 }
 
-// Known icon / symbol font families to exclude from the override
-const ICON_FONT_SELECTORS = [
-  '.material-symbols-outlined',
-  '.material-icons',
-  '.fa',
-  '.fab',
-  '.fas',
-  '.far',
-  '.fal',
-  '.fad',
-  '.bi',
-  '[class*=" icon-"]',
-  '[class^="icon-"]',
-];
-
 register({
   id: 'dyslexiaFont',
   label: LANG.controls.dyslexiaFont,
   icon: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>',
   section: 'reading',
   type: 'toggle',
-  css: [
-    `html.${HTML_CLASS},`,
-    `html.${HTML_CLASS} *:not(${ICON_FONT_SELECTORS.join('):not(')}) {`,
-    '  font-family: "OpenDyslexic", sans-serif !important;',
-    '  line-height: 1.6 !important;',
-    '}',
-  ].join('\n'),
+  css: DYSLEXIA_FONT_RULE,
   apply(on: boolean | string) {
     document.documentElement.classList.toggle(HTML_CLASS, !!on);
     const existing = document.getElementById(STYLE_ID) as HTMLStyleElement | null;
@@ -92,11 +83,7 @@ register({
           `  font-style: normal;`,
           `  font-display: swap;`,
           `}`,
-          `html.${HTML_CLASS},`,
-          `html.${HTML_CLASS} *:not(${ICON_FONT_SELECTORS.join('):not(')}) {`,
-          '  font-family: "OpenDyslexic", sans-serif !important;',
-          '  line-height: 1.6 !important;',
-          '}',
+          DYSLEXIA_FONT_RULE,
         ].join('\n');
         document.head.appendChild(style);
       }
