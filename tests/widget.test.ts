@@ -31,7 +31,8 @@ describe('KAIRA Widget', () => {
     const root = getWidgetRoot()!;
     const btn = root.getElementById('kaira-btn') as HTMLButtonElement;
     expect(btn).not.toBeNull();
-    expect(btn.getAttribute('aria-label')).toBe('Accessibility options');
+    expect(btn.getAttribute('aria-label')).toBe('Accessibility options (Alt+Shift+A)');
+    expect(btn.getAttribute('aria-keyshortcuts')).toBe('Alt+Shift+A');
     expect(btn.getAttribute('aria-expanded')).toBe('false');
   });
 

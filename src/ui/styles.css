@@ -80,14 +80,17 @@
 
 /* ── Floating launcher button ── */
 #kaira-btn {
-  width: 52px;
+  width: auto;
+  min-width: 52px;
   height: 52px;
+  padding: 0 14px;
   border-radius: 16px 4px 4px 16px;
   background: var(--kw-bg);
   color: var(--kw-accent);
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 0;
   border: 1px solid rgba(var(--kw-accent-rgb), 0.28);
   box-shadow:
     0 6px 18px -4px rgba(var(--kw-accent-rgb), 0.22),
@@ -102,9 +105,61 @@
     box-shadow var(--kw-color),
     color var(--kw-color),
     background-color var(--kw-color),
+    gap var(--kw-reveal),
     visibility 0s linear 0s;
   margin-left: auto;
   cursor: pointer;
+}
+
+.kw-btn-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kw-btn-hint-wrap {
+  display: grid;
+  grid-template-columns: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-columns var(--kw-reveal),
+    opacity var(--kw-reveal);
+}
+
+.kw-btn-hint {
+  overflow: hidden;
+  white-space: nowrap;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  color: var(--kw-title);
+}
+
+#kaira-btn.kw-btn--hint {
+  gap: 8px;
+  border-color: rgba(var(--kw-accent-rgb), 0.45);
+  box-shadow:
+    0 8px 24px rgba(var(--kw-accent-rgb), 0.22),
+    0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+#kaira-btn.kw-btn--hint .kw-btn-hint-wrap {
+  grid-template-columns: 1fr;
+  opacity: 1;
+}
+
+@media (forced-colors: active) {
+  #kaira-btn {
+    border-color: ButtonText;
+    color: ButtonText;
+  }
+
+  .kw-btn-hint {
+    color: ButtonText;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -881,6 +936,10 @@
   .kw-prof-status {
     transform: none;
     transition: opacity var(--kw-swap);
+  }
+
+  .kw-btn-hint-wrap {
+    transition: none;
   }
 }
 

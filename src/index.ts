@@ -5,7 +5,7 @@ import { registry } from './controls/base';
 import { applyTextSize } from './controls/text-size';
 import { LANG, setLang } from './lang';
 import { injectStyles } from './styles';
-import { buildContainer, buildButton, buildPanel, handleOutsideClick, handleKeyDown } from './ui/container';
+import { buildContainer, buildButton, buildPanel, handleOutsideClick, handleKeyDown, syncLauncherLabel, scheduleShortcutHint } from './ui/container';
 import { buildSection, buildProfilesSection, syncTileStates } from './ui/section';
 
 // Side-effect imports — each file calls register() on import.
@@ -100,7 +100,7 @@ import './controls/profiles';
     setLang(code);
     pref.lang = code;
     savePrefs();
-    if (el.btn) el.btn.setAttribute('aria-label', LANG.btnAriaLabel);
+    syncLauncherLabel();
     if (el.panel) el.panel.setAttribute('aria-label', LANG.panelAriaLabel);
     if (el.panelTitle) el.panelTitle.textContent = LANG.panelTitle;
     if (el.langSelect) el.langSelect.setAttribute('aria-label', LANG.langSelectAriaLabel);
@@ -157,6 +157,7 @@ import './controls/profiles';
     syncTileStates();
     document.addEventListener('click', handleOutsideClick);
     document.addEventListener('keydown', handleKeyDown);
+    scheduleShortcutHint();
   }
 
   if (document.readyState === 'loading') {

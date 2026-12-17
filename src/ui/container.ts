@@ -1,7 +1,7 @@
 // Panel open/close, focus/keyboard management, click-outside logic, and DOM builders.
 // All visual styles are in ui/styles.css.
 
-import { PREFIX, el } from '../state';
+import { PREFIX, HINT_STORAGE_KEY, el, pref } from '../state';
 import { LANG } from '../lang';
 
 const FOCUSABLE_SELECTOR = [
@@ -12,7 +12,104 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(',');
 
+const EDITABLE_ROLES = '[role="textbox"], [role="searchbox"], [role="combobox"], [role="spinbutton"]';
+const HINT_START_DELAY_MS = 350;
+const HINT_VISIBLE_MS = 3200;
+
 let lastFocusedTrigger: HTMLElement | null = null;
+let hintScheduledOrShown = false;
+let hintStartTimer: number | null = null;
+let hintCollapseTimer: number | null = null;
+
+export function isMacPlatform(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
+  const platform = nav.userAgentData?.platform || navigator.platform || '';
+  if (/mac/i.test(platform)) return true;
+  return /macintosh|mac os x/i.test(navigator.userAgent || '');
+}
+
+export function getShortcutLabel(): string {
+  return isMacPlatform() ? 'Option+Shift+A' : 'Alt+Shift+A';
+}
+
+export function getLauncherAriaLabel(): string {
+  return `${LANG.btnAriaLabel} (${getShortcutLabel()})`;
+}
+
+export function syncLauncherLabel(): void {
+  if (!el.btn) return;
+  el.btn.setAttribute('aria-label', getLauncherAriaLabel());
+  const hint = el.btn.querySelector('.kw-btn-hint');
+  if (hint) hint.textContent = getShortcutLabel();
+}
+
+function hasSeenShortcutHint(): boolean {
+  if (hintScheduledOrShown) return true;
+  try {
+    if (localStorage.getItem(HINT_STORAGE_KEY) === '1') return true;
+  } catch {
+    // localStorage may throw in private or restricted environments
+  }
+  try {
+    if (sessionStorage.getItem(HINT_STORAGE_KEY) === '1') return true;
+  } catch {
+    // sessionStorage may throw in private or restricted environments
+  }
+  return false;
+}
+
+function markShortcutHintSeen(): void {
+  hintScheduledOrShown = true;
+  try {
+    localStorage.setItem(HINT_STORAGE_KEY, '1');
+    return;
+  } catch {
+    // Fall back to sessionStorage when localStorage is unavailable
+  }
+  try {
+    sessionStorage.setItem(HINT_STORAGE_KEY, '1');
+  } catch {
+    // Storage unavailable; in-memory flag still prevents duplicate init replay
+  }
+}
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+export function dismissShortcutHint(): void {
+  if (hintStartTimer !== null) {
+    clearTimeout(hintStartTimer);
+    hintStartTimer = null;
+  }
+  if (hintCollapseTimer !== null) {
+    clearTimeout(hintCollapseTimer);
+    hintCollapseTimer = null;
+  }
+  el.btn?.classList.remove('kw-btn--hint');
+}
+
+export function scheduleShortcutHint(): void {
+  if (!el.btn || !el.container || isPanelOpen()) return;
+  if (prefersReducedMotion() || pref.animations) return;
+  if (hasSeenShortcutHint()) return;
+
+  markShortcutHintSeen();
+  hintStartTimer = window.setTimeout(() => {
+    hintStartTimer = null;
+    if (!el.btn || !el.btn.isConnected || isPanelOpen() || pref.animations || prefersReducedMotion()) return;
+    el.btn.classList.add('kw-btn--hint');
+    hintCollapseTimer = window.setTimeout(() => {
+      hintCollapseTimer = null;
+      el.btn?.classList.remove('kw-btn--hint');
+    }, HINT_VISIBLE_MS);
+  }, HINT_START_DELAY_MS);
+}
 
 export function isPanelOpen(): boolean {
   return !!el.panel?.classList.contains(`${PREFIX}-panel--open`);
@@ -27,6 +124,8 @@ function getPanelFocusable(): HTMLElement[] {
 
 export function openPanel(): void {
   if (!el.panel || !el.btn || isPanelOpen()) return;
+
+  dismissShortcutHint();
 
   const shadowRoot = el.panel.getRootNode() as ShadowRoot | Document;
   const shadowActive = 'activeElement' in shadowRoot ? (shadowRoot.activeElement as HTMLElement | null) : null;
@@ -95,8 +194,44 @@ export function handleOutsideClick(e: MouseEvent): void {
   closePanel(false);
 }
 
+function isEditableElement(node: EventTarget | null): boolean {
+  if (!(node instanceof Element)) return false;
+  if (node.closest('input, textarea, select')) return true;
+
+  const ceHost = node.closest('[contenteditable]');
+  if (ceHost && ceHost.getAttribute('contenteditable') !== 'false') return true;
+  if (node instanceof HTMLElement && node.isContentEditable) return true;
+
+  return !!node.closest(EDITABLE_ROLES);
+}
+
+function isInsideEditableTarget(e: KeyboardEvent): boolean {
+  const pathTarget = typeof e.composedPath === 'function' ? e.composedPath()[0] : null;
+  return isEditableElement(pathTarget ?? e.target);
+}
+
+function isOpenShortcut(e: KeyboardEvent): boolean {
+  if (e.defaultPrevented || e.repeat) return false;
+  if (e.isComposing || e.keyCode === 229) return false;
+  if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return false;
+  if (typeof e.getModifierState === 'function' && e.getModifierState('AltGraph')) return false;
+
+  // Match physical KeyA as well so macOS Option+Shift+A (which produces e.key = "Å") works.
+  if (e.code !== 'KeyA' && e.key.toLowerCase() !== 'a') return false;
+
+  return !isInsideEditableTarget(e);
+}
+
 export function handleKeyDown(e: KeyboardEvent): void {
-  if (!isPanelOpen() || !el.panel) return;
+  if (!el.panel || !el.btn || !el.panel.isConnected || !el.btn.isConnected || el.btn.disabled) return;
+
+  if (!isPanelOpen()) {
+    if (isOpenShortcut(e)) {
+      e.preventDefault();
+      openPanel();
+    }
+    return;
+  }
 
   if (e.key === 'Escape') {
     e.preventDefault();
@@ -151,10 +286,27 @@ export function buildButton(): HTMLButtonElement {
   const b = document.createElement('button');
   b.id = `${PREFIX}-btn`;
   b.type = 'button';
-  b.setAttribute('aria-label', LANG.btnAriaLabel);
+  b.setAttribute('aria-label', getLauncherAriaLabel());
+  b.setAttribute('aria-keyshortcuts', 'Alt+Shift+A');
   b.setAttribute('aria-expanded', 'false');
   b.setAttribute('aria-controls', `${PREFIX}-panel`);
-  b.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4" r="2"/><path d="M10 22l2-8 2 8"/><path d="M6 12h12"/><path d="M8 7l4 3 4-3"/></svg>';
+
+  const iconWrap = document.createElement('span');
+  iconWrap.className = 'kw-btn-icon';
+  iconWrap.setAttribute('aria-hidden', 'true');
+  iconWrap.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4" r="2"/><path d="M10 22l2-8 2 8"/><path d="M6 12h12"/><path d="M8 7l4 3 4-3"/></svg>';
+
+  const hintWrap = document.createElement('span');
+  hintWrap.className = 'kw-btn-hint-wrap';
+  hintWrap.setAttribute('aria-hidden', 'true');
+
+  const hint = document.createElement('span');
+  hint.className = 'kw-btn-hint';
+  hint.textContent = getShortcutLabel();
+  hintWrap.appendChild(hint);
+
+  b.appendChild(iconWrap);
+  b.appendChild(hintWrap);
   b.addEventListener('click', togglePanel);
   return b;
 }

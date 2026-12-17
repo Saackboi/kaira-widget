@@ -38,6 +38,7 @@ No CSS imports or additional setup required — the widget injects everything it
 - **Reading** — Text sizing (4 levels), letter/word spacing, reading guide, dyslexia-friendly font (OpenDyslexic)
 - **Navigation** — Pause animations, highlight links, highlight headings, super focus (spotlight), image alt tooltips
 - **Profiles** — One-click presets for seizures, low vision, ADHD, and dyslexia
+- **Keyboard access** — Open the panel with `Alt+Shift+A` (Windows/Linux) or `Option+Shift+A` (macOS), navigate controls with `Tab`, and close with `Escape`
 - **Persistence** — All preferences saved to localStorage and restored on next visit
 
 ## Development
