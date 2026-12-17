@@ -7,10 +7,11 @@ const src = path.join(distDir, 'kaira.js');
 const extDir = path.resolve(__dirname, '..', 'extensions');
 const svgIcon = path.resolve(__dirname, '..', 'src', 'assets', 'kaira-k-light.svg');
 
-const FONT_ASSETS = [
+const COHOSTED_ASSETS = [
   'OpenDyslexic-Regular.woff2',
   'OpenDyslexic-Bold.woff2',
   'OpenDyslexic-OFL.txt',
+  'kaira-cursor.svg',
 ];
 const SIZES = [16, 48, 128];
 
@@ -23,8 +24,8 @@ for (const name of fs.readdirSync(extDir)) {
   fs.copyFileSync(src, dest);
   console.log(`  ✓ ${name}/kaira.js`);
 
-  // Copy self-hosted font assets and license
-  for (const asset of FONT_ASSETS) {
+  // Copy co-hosted font, cursor, and license assets
+  for (const asset of COHOSTED_ASSETS) {
     fs.copyFileSync(path.join(distDir, asset), path.join(dir, asset));
     console.log(`  ✓ ${name}/${asset}`);
   }

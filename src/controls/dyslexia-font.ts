@@ -2,11 +2,39 @@
 // Font files are co-hosted with kaira.js or bundled as extension web-accessible resources.
 
 import { PREFIX, resolveAssetUrl } from '../state';
+import { SCRIPT_NONCE } from '../styles';
 import { register } from './base';
 import { LANG } from '../lang';
 
 const STYLE_ID = `${PREFIX}-dyslexia-font`;
 const HTML_CLASS = `${PREFIX}-dyslexia-font`;
+
+let fontsRegistered = false;
+
+function loadFontsViaApi(): boolean {
+  if (typeof FontFace === 'undefined' || !document.fonts?.add) return false;
+  if (fontsRegistered) return true;
+
+  const regularUrl = resolveAssetUrl('OpenDyslexic-Regular.woff2');
+  const boldUrl = resolveAssetUrl('OpenDyslexic-Bold.woff2');
+  const regular = new FontFace('OpenDyslexic', `url('${regularUrl}') format('woff2')`, {
+    weight: 'normal',
+    style: 'normal',
+    display: 'swap',
+  });
+  const bold = new FontFace('OpenDyslexic', `url('${boldUrl}') format('woff2')`, {
+    weight: 'bold',
+    style: 'normal',
+    display: 'swap',
+  });
+
+  document.fonts.add(regular);
+  document.fonts.add(bold);
+  regular.load().catch(() => { /* font-src or network failure falls back to sans-serif */ });
+  bold.load().catch(() => { /* font-src or network failure falls back to sans-serif */ });
+  fontsRegistered = true;
+  return true;
+}
 
 // Known icon / symbol font families to exclude from the override
 const ICON_FONT_SELECTORS = [
@@ -41,11 +69,14 @@ register({
     const existing = document.getElementById(STYLE_ID) as HTMLStyleElement | null;
 
     if (on) {
+      if (loadFontsViaApi()) return;
+
       if (!existing) {
         const regularUrl = resolveAssetUrl('OpenDyslexic-Regular.woff2');
         const boldUrl = resolveAssetUrl('OpenDyslexic-Bold.woff2');
         const style = document.createElement('style');
         style.id = STYLE_ID;
+        if (SCRIPT_NONCE) style.nonce = SCRIPT_NONCE;
         style.textContent = [
           `@font-face {`,
           `  font-family: 'OpenDyslexic';`,

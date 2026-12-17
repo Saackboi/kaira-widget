@@ -10,3 +10,4 @@ extensions/*/kaira.js
 extensions/*/icon*.png
 extensions/*/OpenDyslexic-*.woff2
 extensions/*/OpenDyslexic-OFL.txt
+extensions/*/kaira-cursor.svg

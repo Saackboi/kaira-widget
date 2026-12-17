@@ -14,7 +14,7 @@
     "run_at": "document_end"
   }],
   "web_accessible_resources": [{
-    "resources": ["OpenDyslexic-Regular.woff2", "OpenDyslexic-Bold.woff2"],
+    "resources": ["OpenDyslexic-Regular.woff2", "OpenDyslexic-Bold.woff2", "kaira-cursor.svg"],
     "matches": ["<all_urls>"]
   }]
 }

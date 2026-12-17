@@ -4,11 +4,12 @@ A lightweight, embeddable accessibility widget that adds a floating toolbar to a
 
 ## Quick start
 
-Pin to a specific release artifact version (for example, `0.1.0`) and co-host the `dist/` files in the same directory so the self-hosted OpenDyslexic font files resolve alongside `kaira.js`:
+Pin to a specific release artifact version (for example, `0.1.0`) and co-host the `dist/` files in the same directory so the self-hosted OpenDyslexic font files and large-cursor SVG resolve alongside `kaira.js`:
 
 ```text
 /vendor/kaira/0.1.0/
 ├── kaira.js
+├── kaira-cursor.svg
 ├── OpenDyslexic-Regular.woff2
 ├── OpenDyslexic-Bold.woff2
 └── OpenDyslexic-OFL.txt
@@ -25,6 +26,11 @@ Embed the script from that pinned directory (unkeyed standalone install, or with
 ```
 
 No CSS imports or additional setup required — the widget injects everything it needs, and `OpenDyslexic` is loaded from the co-hosted `.woff2` files only when the Dyslexia Font control (or Dyslexia profile) is enabled.
+
+### Content Security Policy (CSP)
+
+- **Default unkeyed install:** Makes **zero external requests** and works under a strict same-origin CSP (`default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'`) without `'unsafe-inline'` or nonces, using constructable `CSSStyleSheet` (`adoptedStyleSheets`) and the `FontFace` API (with automatic `<style>` fallback on legacy browsers).
+- **Optional keyed install (`data-site-key`):** Sends a `GET` request to `https://api.kaira.io/widget/theme?siteKey=...` to load custom theme tokens and an optional logo. If `connect-src 'self'` blocks that request (or the API is unreachable), the widget falls back cleanly to its built-in default theme. Sites using `data-site-key` that want remote theming under CSP should allow `https://api.kaira.io` in `connect-src` (and the custom logo's origin in `img-src`, if configured).
 
 ## Features
 
@@ -54,8 +60,9 @@ The `index.html` page is a local playground where you can test all controls duri
 
 ## Output
 
-`dist/` — self-contained IIFE bundle and co-hosted font assets:
+`dist/` — self-contained IIFE bundle and co-hosted assets:
 - `kaira.js` — standalone script that can be loaded with a `<script>` tag, injected via browser extension, or bundled into a WordPress plugin
+- `kaira-cursor.svg` — co-hosted cursor icon used by the Large Cursor control (avoids `data:` URIs under strict `img-src 'self'`)
 - `OpenDyslexic-Regular.woff2` and `OpenDyslexic-Bold.woff2` — self-hosted OpenDyslexic `v0.91.12` fonts (no OpenDyslexic CDN requests)
 - `OpenDyslexic-OFL.txt` — upstream SIL Open Font License 1.1 notice
 
