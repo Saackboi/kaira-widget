@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 
 function getWidgetRoot(): ShadowRoot | null {
   const host = document.getElementById('kaira-host');
@@ -149,6 +149,135 @@ describe('Dyslexia Font control', () => {
       );
     } finally {
       delete (globalThis as Record<string, unknown>).chrome;
+    }
+  });
+
+  it('uses FontFace API without injecting <style> when FontFace is supported', async () => {
+    const addedFaces: Array<{ family: string; source: string; descriptors?: FontFaceDescriptors }> = [];
+    const origFontFace = (globalThis as Record<string, unknown>).FontFace;
+    const origFonts = Object.getOwnPropertyDescriptor(document, 'fonts');
+
+    class MockFontFace {
+      family: string;
+      source: string;
+      descriptors?: FontFaceDescriptors;
+      constructor(family: string, source: string, descriptors?: FontFaceDescriptors) {
+        this.family = family;
+        this.source = source;
+        this.descriptors = descriptors;
+      }
+      load() {
+        return Promise.resolve(this);
+      }
+    }
+
+    (globalThis as Record<string, unknown>).FontFace = MockFontFace;
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: {
+        add: (face: MockFontFace) => addedFaces.push(face),
+      },
+    });
+
+    try {
+      const root = getWidgetRoot()!;
+      const tile = root.querySelector('[data-control="dyslexiaFont"]') as HTMLButtonElement;
+      tile.click();
+      expect(document.documentElement.classList.contains('kaira-dyslexia-font')).toBe(true);
+      expect(document.getElementById('kaira-dyslexia-font')).toBeNull();
+      expect(addedFaces.length).toBe(2);
+      expect(addedFaces[0].source).toContain('OpenDyslexic-Regular.woff2');
+      expect(addedFaces[1].source).toContain('OpenDyslexic-Bold.woff2');
+
+      tile.click();
+      expect(document.documentElement.classList.contains('kaira-dyslexia-font')).toBe(false);
+    } finally {
+      if (origFontFace === undefined) {
+        delete (globalThis as Record<string, unknown>).FontFace;
+      } else {
+        (globalThis as Record<string, unknown>).FontFace = origFontFace;
+      }
+      if (origFonts) {
+        Object.defineProperty(document, 'fonts', origFonts);
+      } else {
+        delete (document as unknown as Record<string, unknown>).fonts;
+      }
+    }
+  });
+});
+
+describe('Strict CSP compatibility', () => {
+  it('does not inject external Google Fonts stylesheets', () => {
+    const links = Array.from(document.head.querySelectorAll('link[rel="stylesheet"]'));
+    expect(links.some((l) => l.getAttribute('href')?.includes('fonts.googleapis.com'))).toBe(false);
+  });
+
+  it('uses co-hosted kaira-cursor.svg instead of data: URI for largeCursor', async () => {
+    const { registry } = await import('../src/controls/base');
+    const largeCursor = registry.find((c) => c.id === 'largeCursor');
+    expect(largeCursor).toBeDefined();
+    expect(largeCursor!.css).toContain('kaira-cursor.svg');
+    expect(largeCursor!.css).not.toContain('data:image/');
+  });
+
+  it('uses constructable CSSStyleSheet via adoptedStyleSheets when supported', async () => {
+    const { applyStyleSheet } = await import('../src/styles');
+    const origCSSStyleSheet = (globalThis as Record<string, unknown>).CSSStyleSheet;
+    const replacedTexts: string[] = [];
+
+    class MockCSSStyleSheet {
+      replaceSync(text: string) {
+        replacedTexts.push(text);
+      }
+    }
+
+    (globalThis as Record<string, unknown>).CSSStyleSheet = MockCSSStyleSheet;
+    const fakeTarget = { adoptedStyleSheets: [] as unknown[] } as unknown as ShadowRoot;
+
+    try {
+      applyStyleSheet(fakeTarget, '.test { color: red; }', 'fallback-id');
+      expect(replacedTexts).toEqual(['.test { color: red; }']);
+      expect(fakeTarget.adoptedStyleSheets.length).toBe(1);
+    } finally {
+      if (origCSSStyleSheet === undefined) {
+        delete (globalThis as Record<string, unknown>).CSSStyleSheet;
+      } else {
+        (globalThis as Record<string, unknown>).CSSStyleSheet = origCSSStyleSheet;
+      }
+    }
+  });
+
+  it('propagates script nonce to fallback <style> when adoptedStyleSheets is unavailable', async () => {
+    const fakeScript = document.createElement('script');
+    fakeScript.setAttribute('nonce', 'test-nonce-123');
+    const origDesc = Object.getOwnPropertyDescriptor(document, 'currentScript');
+    Object.defineProperty(document, 'currentScript', {
+      configurable: true,
+      get: () => fakeScript,
+    });
+
+    const origCSSStyleSheet = (globalThis as Record<string, unknown>).CSSStyleSheet;
+    delete (globalThis as Record<string, unknown>).CSSStyleSheet;
+
+    try {
+      vi.resetModules();
+      const { applyStyleSheet, SCRIPT_NONCE } = await import('../src/styles');
+      expect(SCRIPT_NONCE).toBe('test-nonce-123');
+
+      applyStyleSheet(document, '.nonce-test { color: blue; }', 'kaira-nonce-fallback-test');
+      const styleEl = document.getElementById('kaira-nonce-fallback-test') as HTMLStyleElement | null;
+      expect(styleEl).not.toBeNull();
+      expect(styleEl!.nonce).toBe('test-nonce-123');
+      styleEl!.remove();
+    } finally {
+      if (origDesc) {
+        Object.defineProperty(document, 'currentScript', origDesc);
+      } else {
+        delete (document as unknown as Record<string, unknown>).currentScript;
+      }
+      if (origCSSStyleSheet !== undefined) {
+        (globalThis as Record<string, unknown>).CSSStyleSheet = origCSSStyleSheet;
+      }
     }
   });
 });
