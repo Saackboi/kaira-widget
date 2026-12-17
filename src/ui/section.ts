@@ -5,11 +5,16 @@ import { registry, type Control, type ControlSection } from '../controls/base';
 import { LANG } from '../lang';
 import { tileHTML, sectionHTML } from './templates';
 
-const SECTION_LABELS: Record<ControlSection, string> = {
-  vision: LANG.sectionVision,
-  reading: LANG.sectionReading,
-  navigation: LANG.sectionNavigation,
-};
+function getSectionLabel(section: ControlSection): string {
+  switch (section) {
+    case 'vision':
+      return LANG.sectionVision;
+    case 'reading':
+      return LANG.sectionReading;
+    case 'navigation':
+      return LANG.sectionNavigation;
+  }
+}
 
 // Read current state from pref, return [active, badgeText].
 function tileState(control: Control): [boolean, string] {
@@ -54,14 +59,23 @@ function updateTileDOM(tile: Element, badge: Element, control: Control): void {
 function bindTile(tile: HTMLElement, control: Control): void {
   tile.addEventListener('click', () => {
     const key = control.id as keyof typeof pref;
+    let changed = false;
     if (control.type === 'cycle') {
-      if (control.cycleNext) control.cycleNext();
+      if (control.cycleNext) {
+        const prev = pref[key];
+        control.cycleNext();
+        changed = pref[key] !== prev;
+      }
     } else {
       const newVal = !pref[key] as boolean;
       (pref as unknown as Record<string, unknown>)[key] = newVal;
       control.apply(newVal as boolean);
+      changed = true;
     }
-    savePrefs();
+    if (changed) {
+      clearActiveProfile();
+      savePrefs();
+    }
     updateTileDOM(tile, tile.querySelector('.kw-tile-badge')!, control);
   });
 }
@@ -77,7 +91,7 @@ export function buildSection(section: ControlSection): HTMLElement | null {
   }).join('');
 
   const wrapper = document.createElement('div');
-  wrapper.innerHTML = sectionHTML(SECTION_LABELS[section], tilesHtml);
+  wrapper.innerHTML = sectionHTML(getSectionLabel(section), tilesHtml);
 
   // Bind events after DOM insertion.
   const tileEls = wrapper.querySelectorAll('.kw-tile');
@@ -100,19 +114,31 @@ export function buildProfilesSection(): HTMLElement | null {
   return ctrl.buildUI()!;
 }
 
-// Sync every registered control tile and profile tile to match current pref state.
-export function syncTileStates(): void {
+export function syncProfileTiles(): void {
   if (!el.container) return;
-  for (const control of registry) {
-    const tile = el.container.querySelector(`[data-control="${control.id}"]`);
-    if (!tile) continue;
-    const badge = tile.querySelector('.kw-tile-badge');
-    if (badge) updateTileDOM(tile, badge, control);
-  }
   el.container.querySelectorAll('.kw-prof-tile').forEach((node) => {
     const profEl = node as HTMLElement;
     const isOn = profEl.dataset.profile === pref.activeProfile;
     profEl.classList.toggle('is-on', isOn);
     profEl.setAttribute('aria-pressed', isOn ? 'true' : 'false');
   });
+}
+
+export function clearActiveProfile(): void {
+  if (!pref.activeProfile) return;
+  pref.activeProfile = '';
+  syncProfileTiles();
+}
+
+// Sync every registered control tile and profile tile to match current pref state.
+export function syncTileStates(): void {
+  if (!el.container) return;
+  for (const control of registry) {
+    if (control.syncUI && control.type !== 'cycle') control.syncUI();
+    const tile = el.container.querySelector(`[data-control="${control.id}"]`);
+    if (!tile) continue;
+    const badge = tile.querySelector('.kw-tile-badge');
+    if (badge) updateTileDOM(tile, badge, control);
+  }
+  syncProfileTiles();
 }

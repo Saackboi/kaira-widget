@@ -18,6 +18,7 @@ export interface LangPack {
   tileOn: string;
   tileLevel: string;
   noImageAlt: string;
+  decorativeImage: string;
   controls: Record<string, string>;
   profileData: Record<string, { label: string; description: string }>;
 }
@@ -42,6 +43,7 @@ export const BASE: LangPack = {
   tileOn: 'On',
   tileLevel: 'Nv',
   noImageAlt: '[Image without description]',
+  decorativeImage: '[Decorative image]',
   controls: {
     contrast: 'High Contrast',
     textSize: 'Enlarge Text',

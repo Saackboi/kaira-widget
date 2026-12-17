@@ -8,6 +8,11 @@
 
 /* ── Default theme on :host (overridable via host.style.setProperty) ── */
 :host {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+  letter-spacing: normal;
+  word-spacing: normal;
   --kw-accent: #8b7355;
   --kw-accent-dark: #705b42;
   --kw-accent-rgb: 139, 115, 85;
@@ -728,6 +733,19 @@
 
 .kw-tsize-btn:active {
   transform: scale(0.97);
+}
+
+.kw-tsize-btn[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.kw-tsize-btn[aria-disabled="true"]:hover,
+.kw-tsize-btn[aria-disabled="true"]:active {
+  background: var(--kw-bg);
+  border-color: var(--kw-border-strong);
+  color: var(--kw-icon);
+  transform: none;
 }
 
 .kw-tsize-disp {

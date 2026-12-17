@@ -150,11 +150,13 @@ describe('Profiles', () => {
     const reset = root.querySelector('.kw-reset') as HTMLButtonElement;
 
     lowVision.click();
-    expect(document.documentElement.style.fontSize).toBe('20px');
+    expect(document.documentElement.style.fontSize).toBe('18.75px');
+    expect(root.querySelector('.kw-tsize-disp')?.textContent).toBe('2/3');
     expect(document.documentElement.classList.contains('kaira-contrast')).toBe(true);
 
     adhd.click();
     expect(document.documentElement.style.fontSize).toBe('15px');
+    expect(root.querySelector('.kw-tsize-disp')?.textContent).toBe('Off');
     expect(document.documentElement.classList.contains('kaira-contrast')).toBe(false);
     expect(document.documentElement.classList.contains('kaira-paused')).toBe(true);
     expect(lowVision.getAttribute('aria-pressed')).toBe('false');
@@ -164,6 +166,228 @@ describe('Profiles', () => {
     expect(document.documentElement.style.fontSize).toBe('15px');
     expect(document.documentElement.classList.contains('kaira-paused')).toBe(false);
     document.documentElement.style.fontSize = '';
+  });
+
+  it('enables Super Focus, Pause Animations, and Highlight Titles for ADHD profile', () => {
+    const root = getWidgetRoot()!;
+    const adhd = root.querySelector('[data-profile="adhd"]') as HTMLButtonElement;
+    const superFocusTile = root.querySelector('[data-control="superFocus"]') as HTMLButtonElement;
+    const reset = root.querySelector('.kw-reset') as HTMLButtonElement;
+
+    adhd.click();
+    expect(document.documentElement.classList.contains('kaira-super-focus')).toBe(true);
+    expect(document.documentElement.classList.contains('kaira-paused')).toBe(true);
+    expect(document.documentElement.classList.contains('kaira-highlight-titles')).toBe(true);
+    expect(document.documentElement.classList.contains('kaira-highlight-links')).toBe(false);
+    expect(superFocusTile.getAttribute('aria-pressed')).toBe('true');
+    expect(document.getElementById('kaira-focus-overlay')).not.toBeNull();
+
+    const saved = JSON.parse(localStorage.getItem('kaira-prefs') || '{}');
+    expect(saved.activeProfile).toBe('adhd');
+    expect(saved.superFocus).toBe(true);
+
+    reset.click();
+    expect(document.documentElement.classList.contains('kaira-super-focus')).toBe(false);
+    expect(document.getElementById('kaira-focus-overlay')).toBeNull();
+  });
+
+  it('clears activeProfile on manual control or text-size changes, but not on panel open or language switch', () => {
+    const root = getWidgetRoot()!;
+    const btn = root.getElementById('kaira-btn') as HTMLButtonElement;
+    const closeBtn = root.querySelector('.kw-close') as HTMLButtonElement;
+    const langSelect = root.querySelector('.kw-lang') as HTMLSelectElement;
+
+    // Select Seizure profile
+    const seizure = root.querySelector('[data-profile="seizure"]') as HTMLButtonElement;
+    seizure.click();
+    expect(seizure.getAttribute('aria-pressed')).toBe('true');
+
+    // Open and close panel -> keeps activeProfile
+    btn.click();
+    closeBtn.click();
+    expect(JSON.parse(localStorage.getItem('kaira-prefs') || '{}').activeProfile).toBe('seizure');
+
+    // No-op language change -> keeps activeProfile
+    langSelect.value = 'en';
+    langSelect.dispatchEvent(new Event('change'));
+    expect(JSON.parse(localStorage.getItem('kaira-prefs') || '{}').activeProfile).toBe('seizure');
+
+    // Real language change -> keeps activeProfile and preserves active profile tile state after rebuild
+    langSelect.value = 'es';
+    langSelect.dispatchEvent(new Event('change'));
+    const seizureEs = root.querySelector('[data-profile="seizure"]') as HTMLButtonElement;
+    expect(seizureEs.getAttribute('aria-pressed')).toBe('true');
+    expect(JSON.parse(localStorage.getItem('kaira-prefs') || '{}').activeProfile).toBe('seizure');
+
+    // Switch back to EN
+    langSelect.value = 'en';
+    langSelect.dispatchEvent(new Event('change'));
+
+    // Manual toggle -> clears activeProfile
+    const contrastTile = root.querySelector('[data-control="contrast"]') as HTMLButtonElement;
+    contrastTile.click();
+    expect(JSON.parse(localStorage.getItem('kaira-prefs') || '{}').activeProfile).toBe('');
+    expect((root.querySelector('[data-profile="seizure"]') as HTMLButtonElement).getAttribute('aria-pressed')).toBe('false');
+
+    // Re-select Seizure, then manual cycle (saturation) -> clears activeProfile
+    (root.querySelector('[data-profile="seizure"]') as HTMLButtonElement).click();
+    const satTile = root.querySelector('[data-control="saturation"]') as HTMLButtonElement;
+    satTile.click();
+    expect(JSON.parse(localStorage.getItem('kaira-prefs') || '{}').activeProfile).toBe('');
+
+    // Re-select Low Vision, then manual text-size + -> clears activeProfile
+    (root.querySelector('[data-profile="lowVision"]') as HTMLButtonElement).click();
+    expect(JSON.parse(localStorage.getItem('kaira-prefs') || '{}').activeProfile).toBe('lowVision');
+    const plusBtn = root.querySelector('.kw-tsize-btn:last-child') as HTMLButtonElement;
+    plusBtn.click();
+    expect(JSON.parse(localStorage.getItem('kaira-prefs') || '{}').activeProfile).toBe('');
+
+    (root.querySelector('.kw-reset') as HTMLButtonElement).click();
+  });
+});
+
+describe('Super Focus', () => {
+  it('tracks focus, scroll, resize, blur, offscreen/widget targets, and cleans up overlay/listeners', async () => {
+    const root = getWidgetRoot()!;
+    const sfTile = root.querySelector('[data-control="superFocus"]') as HTMLButtonElement;
+    const btn = root.getElementById('kaira-btn') as HTMLButtonElement;
+    const panel = root.getElementById('kaira-panel') as HTMLDivElement;
+
+    const { registry } = await import('../src/controls/base');
+    const sfControl = registry.find((c) => c.id === 'superFocus');
+    expect(sfControl?.css).not.toContain('transition:');
+
+    // Host elements: a nested scroller + focusable button
+    const scroller = document.createElement('div');
+    scroller.style.overflowY = 'auto';
+    scroller.getBoundingClientRect = () =>
+      ({ left: 0, top: 100, right: 400, bottom: 300, width: 400, height: 200, x: 0, y: 100, toJSON: () => ({}) } as DOMRect);
+
+    let targetTop = 150;
+    const target = document.createElement('button');
+    target.textContent = 'Host Button';
+    target.getBoundingClientRect = () =>
+      ({ left: 40, top: targetTop, right: 140, bottom: targetTop + 40, width: 100, height: 40, x: 40, y: targetTop, toJSON: () => ({}) } as DOMRect);
+
+    scroller.appendChild(target);
+    document.body.appendChild(scroller);
+
+    // Enable Super Focus
+    sfTile.click();
+    const overlay = document.getElementById('kaira-focus-overlay') as HTMLDivElement;
+    expect(overlay).not.toBeNull();
+
+    // Focus host target -> spotlight centers at (90, 170)
+    target.focus();
+    target.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    expect(overlay.style.maskImage).toContain('90px 170px');
+
+    // Simulate nested scroll -> updates within 1 animation frame
+    targetTop = 210;
+    scroller.dispatchEvent(new Event('scroll'));
+    await new Promise((r) => requestAnimationFrame(r));
+    expect(overlay.style.maskImage).toContain('90px 230px');
+
+    // Simulate scrolling offscreen inside nested scroller -> clears mask
+    targetTop = 350;
+    scroller.dispatchEvent(new Event('scroll'));
+    await new Promise((r) => requestAnimationFrame(r));
+    expect(overlay.style.maskImage).toBe('none');
+
+    // Bring back into view via resize
+    targetTop = 160;
+    window.dispatchEvent(new Event('resize'));
+    await new Promise((r) => requestAnimationFrame(r));
+    expect(overlay.style.maskImage).toContain('90px 180px');
+
+    // Blur -> clears mask
+    target.blur();
+    target.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
+    expect(overlay.style.maskImage).toBe('none');
+
+    // Focusing widget host/panel does not spotlight widget; Escape still closes panel
+    btn.focus();
+    btn.click();
+    expect(panel.classList.contains('kaira-panel--open')).toBe(true);
+    expect(overlay.style.maskImage).toBe('none');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(panel.classList.contains('kaira-panel--open')).toBe(false);
+
+    // Disable Super Focus -> removes overlay cleanly
+    sfTile.click();
+    expect(document.getElementById('kaira-focus-overlay')).toBeNull();
+    scroller.remove();
+  });
+
+  it('follows fine pointer over noninteractive content, ignores touch, clears on widget/leave, and switches cleanly with Tab', async () => {
+    const root = getWidgetRoot()!;
+    const sfTile = root.querySelector('[data-control="superFocus"]') as HTMLButtonElement;
+    const host = document.getElementById('kaira-host')!;
+
+    const paragraph = document.createElement('p');
+    paragraph.textContent = 'Noninteractive text';
+    const input = document.createElement('input');
+    input.getBoundingClientRect = () =>
+      ({ left: 20, top: 300, right: 180, bottom: 340, width: 160, height: 40, x: 20, y: 300, toJSON: () => ({}) } as DOMRect);
+    document.body.append(paragraph, input);
+
+    const moveEventName = typeof PointerEvent !== 'undefined' ? 'pointermove' : 'mousemove';
+    const downEventName = typeof PointerEvent !== 'undefined' ? 'pointerdown' : 'mousedown';
+    const leaveEventName = typeof PointerEvent !== 'undefined' ? 'pointerleave' : 'mouseleave';
+
+    try {
+      sfTile.click();
+      const overlay = document.getElementById('kaira-focus-overlay') as HTMLDivElement;
+      expect(overlay).not.toBeNull();
+
+      // Pointer moves over noninteractive <p> without clicking -> spotlight follows cursor
+      paragraph.dispatchEvent(new MouseEvent(moveEventName, { clientX: 220, clientY: 140, bubbles: true }));
+      await new Promise((r) => requestAnimationFrame(r));
+      expect(overlay.style.maskImage).toContain('220px 140px');
+
+      // Touch pointermove is ignored
+      const touchEvt = new MouseEvent(moveEventName, { clientX: 400, clientY: 400, bubbles: true });
+      Object.defineProperty(touchEvt, 'pointerType', { value: 'touch' });
+      paragraph.dispatchEvent(touchEvt);
+      await new Promise((r) => requestAnimationFrame(r));
+      expect(overlay.style.maskImage).toContain('220px 140px');
+
+      // Pointer click-focus on host input stays in pointer mode without jumping to input center
+      input.dispatchEvent(new MouseEvent(downEventName, { clientX: 220, clientY: 140, bubbles: true }));
+      input.focus();
+      input.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      expect(overlay.style.maskImage).toContain('220px 140px');
+
+      // Tab key switches to keyboard mode and spotlights focused element
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+      input.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      expect(overlay.style.maskImage).toContain('100px 320px');
+
+      // Moving pointer again switches back to pointer mode
+      paragraph.dispatchEvent(new MouseEvent(moveEventName, { clientX: 310, clientY: 210, bubbles: true }));
+      await new Promise((r) => requestAnimationFrame(r));
+      expect(overlay.style.maskImage).toContain('310px 210px');
+
+      // Hovering over widget host clears spotlight
+      host.dispatchEvent(new MouseEvent(moveEventName, { clientX: 10, clientY: 10, bubbles: true }));
+      await new Promise((r) => requestAnimationFrame(r));
+      expect(overlay.style.maskImage).toBe('none');
+
+      // Moving back to host content restores spotlight, leaving viewport clears it
+      paragraph.dispatchEvent(new MouseEvent(moveEventName, { clientX: 150, clientY: 180, bubbles: true }));
+      await new Promise((r) => requestAnimationFrame(r));
+      expect(overlay.style.maskImage).toContain('150px 180px');
+
+      document.documentElement.dispatchEvent(new Event(leaveEventName));
+      expect(overlay.style.maskImage).toBe('none');
+
+      // Disabling removes overlay and listeners cleanly
+      sfTile.click();
+      expect(document.getElementById('kaira-focus-overlay')).toBeNull();
+    } finally {
+      paragraph.remove();
+      input.remove();
+    }
   });
 });
 
@@ -361,5 +585,317 @@ describe('Strict CSP compatibility', () => {
         (globalThis as Record<string, unknown>).CSSStyleSheet = origCSSStyleSheet;
       }
     }
+  });
+});
+
+describe('Vision filter composition and isolation', () => {
+  it('composes darkContrast, contrast, and monochrome deterministically on #kaira-filter-overlay without filtering html', () => {
+    const root = getWidgetRoot()!;
+    const contrastTile = root.querySelector('[data-control="contrast"]') as HTMLButtonElement;
+    const darkTile = root.querySelector('[data-control="darkContrast"]') as HTMLButtonElement;
+    const monoTile = root.querySelector('[data-control="monochrome"]') as HTMLButtonElement;
+    const resetBtn = root.querySelector('.kw-reset') as HTMLButtonElement;
+
+    resetBtn.click();
+
+    // Enable in one order: contrast -> darkContrast -> monochrome
+    contrastTile.click();
+    darkTile.click();
+    monoTile.click();
+
+    const overlay = document.getElementById('kaira-filter-overlay') as HTMLDivElement | null;
+    expect(overlay).not.toBeNull();
+    expect(overlay!.style.display).toBe('block');
+    expect(overlay!.style.backdropFilter).toBe('invert(1) hue-rotate(180deg) contrast(1.5) grayscale(1)');
+    expect(document.documentElement.style.filter).toBe('');
+    expect(document.documentElement.classList.contains('kaira-dark-contrast')).toBe(true);
+
+    // Toggle off and re-enable in reverse order: monochrome -> darkContrast -> contrast
+    resetBtn.click();
+    expect(overlay!.style.display).toBe('none');
+    expect(overlay!.style.backdropFilter).toBe('');
+
+    monoTile.click();
+    darkTile.click();
+    contrastTile.click();
+    expect(overlay!.style.backdropFilter).toBe('invert(1) hue-rotate(180deg) contrast(1.5) grayscale(1)');
+
+    resetBtn.click();
+  });
+
+  it('enforces mutual exclusivity between monochrome and saturation with synced tile UI', () => {
+    const root = getWidgetRoot()!;
+    const monoTile = root.querySelector('[data-control="monochrome"]') as HTMLButtonElement;
+    const satTile = root.querySelector('[data-control="saturation"]') as HTMLButtonElement;
+    const resetBtn = root.querySelector('.kw-reset') as HTMLButtonElement;
+
+    resetBtn.click();
+
+    // Enable saturation Low, then turn on monochrome -> saturation must turn Off
+    satTile.click();
+    expect(satTile.getAttribute('aria-label')).toBe('Saturation: Low');
+    monoTile.click();
+    expect(monoTile.getAttribute('aria-pressed')).toBe('true');
+    expect(satTile.getAttribute('aria-label')).toBe('Saturation: Off');
+    expect(document.documentElement.classList.contains('kaira-saturation-low')).toBe(false);
+    expect(document.getElementById('kaira-filter-overlay')!.style.backdropFilter).toBe('grayscale(1)');
+
+    // Cycle saturation to Low -> monochrome must turn Off
+    satTile.click();
+    expect(satTile.getAttribute('aria-label')).toBe('Saturation: Low');
+    expect(monoTile.getAttribute('aria-pressed')).toBe('false');
+    expect(document.documentElement.classList.contains('kaira-monochrome')).toBe(false);
+    expect(document.getElementById('kaira-filter-overlay')!.style.backdropFilter).toBe('saturate(0.3)');
+
+    resetBtn.click();
+  });
+});
+
+describe('Typography controls (textSize, spacing, dyslexiaFont)', () => {
+  it('clamps textSize steps at 0 and 3 and syncs aria-disabled and counter', () => {
+    const root = getWidgetRoot()!;
+    const minus = root.querySelector('.kw-tsize-btn:first-child') as HTMLButtonElement;
+    const plus = root.querySelector('.kw-tsize-btn:last-child') as HTMLButtonElement;
+    const disp = root.querySelector('.kw-tsize-disp') as HTMLSpanElement;
+    const reset = root.querySelector('.kw-reset') as HTMLButtonElement;
+
+    reset.click();
+    expect(disp.textContent).toBe('Off');
+    expect(minus.getAttribute('aria-disabled')).toBe('true');
+    expect(plus.getAttribute('aria-disabled')).toBe('false');
+
+    // Minus at 0 stays clamped at Off (does not wrap to 3/3)
+    minus.click();
+    expect(disp.textContent).toBe('Off');
+    expect(minus.getAttribute('aria-disabled')).toBe('true');
+
+    // Step up to 3/3 and clamp
+    plus.click();
+    expect(disp.textContent).toBe('1/3');
+    expect(minus.getAttribute('aria-disabled')).toBe('false');
+    plus.click();
+    expect(disp.textContent).toBe('2/3');
+    plus.click();
+    expect(disp.textContent).toBe('3/3');
+    expect(plus.getAttribute('aria-disabled')).toBe('true');
+
+    // Plus at 3/3 stays clamped
+    plus.click();
+    expect(disp.textContent).toBe('3/3');
+
+    reset.click();
+    expect(disp.textContent).toBe('Off');
+  });
+
+  it('scales mixed units without accumulation and restores !important and host updates', async () => {
+    const root = getWidgetRoot()!;
+    const plus = root.querySelector('.kw-tsize-btn:last-child') as HTMLButtonElement;
+    const reset = root.querySelector('.kw-reset') as HTMLButtonElement;
+
+    const pxEl = document.createElement('p');
+    pxEl.style.setProperty('font-size', '14px', 'important');
+    const remEl = document.createElement('p');
+    remEl.style.setProperty('font-size', '1.25rem');
+    const iconEl = document.createElement('span');
+    iconEl.className = 'material-symbols-outlined';
+    iconEl.style.fontSize = '24px';
+    document.body.append(pxEl, remEl, iconEl);
+
+    try {
+      // Step to 1 (1.125x), then 2 (1.25x), then 3 (1.375x)
+      plus.click();
+      expect(pxEl.style.getPropertyValue('font-size')).toBe('15.75px');
+      expect(pxEl.style.getPropertyPriority('font-size')).toBe('important');
+      expect(iconEl.style.fontSize).toBe('24px');
+
+      plus.click();
+      expect(pxEl.style.getPropertyValue('font-size')).toBe('17.5px');
+
+      plus.click();
+      expect(pxEl.style.getPropertyValue('font-size')).toBe('19.25px');
+
+      // Host updates inline font-size while active -> re-scales from new baseline and restores new value
+      remEl.style.setProperty('font-size', '20px');
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(remEl.style.getPropertyValue('font-size')).toBe('27.5px');
+
+      // Dynamic element added while active
+      const dynamicP = document.createElement('p');
+      dynamicP.style.fontSize = '12px';
+      document.body.appendChild(dynamicP);
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(dynamicP.style.getPropertyValue('font-size')).toBe('16.5px');
+
+      // Reset restores exact prior !important and host-updated values
+      reset.click();
+      expect(pxEl.style.getPropertyValue('font-size')).toBe('14px');
+      expect(pxEl.style.getPropertyPriority('font-size')).toBe('important');
+      expect(remEl.style.getPropertyValue('font-size')).toBe('20px');
+      expect(dynamicP.style.getPropertyValue('font-size')).toBe('12px');
+      expect(iconEl.style.fontSize).toBe('24px');
+    } finally {
+      reset.click();
+      pxEl.remove();
+      remEl.remove();
+      iconEl.remove();
+    }
+  });
+
+  it('keeps spacing targeted to readable text and dyslexiaFont free of line-height overrides', async () => {
+    await import('../src/controls/spacing');
+    await import('../src/controls/dyslexia-font');
+    const { registry } = await import('../src/controls/base');
+    const spacing = registry.find((c) => c.id === 'spacing');
+    const dyslexia = registry.find((c) => c.id === 'dyslexiaFont');
+    expect(spacing).toBeDefined();
+    expect(dyslexia).toBeDefined();
+
+    expect(spacing!.css).toContain('line-height: 1.8 !important');
+    expect(spacing!.css).toContain('letter-spacing: normal !important');
+    expect(spacing!.css).toContain('[class*="lucide"]');
+
+    expect(dyslexia!.css).not.toContain('line-height');
+    expect(dyslexia!.css).toContain('[class*="lucide"]');
+    expect(dyslexia!.css).toContain('svg');
+    expect(dyslexia!.css).toContain('#kaira-host');
+  });
+});
+
+describe('Reading & Navigation Refinements', () => {
+  it('updates reading guide on mousemove, touchmove, and focusin without leaking listeners', () => {
+    const root = getWidgetRoot()!;
+    const tile = root.querySelector('[data-control="readingGuide"]') as HTMLButtonElement;
+    const focusTarget = document.createElement('button');
+    focusTarget.textContent = 'Focus target';
+    focusTarget.getBoundingClientRect = () => ({
+      top: 200, bottom: 240, left: 10, right: 110, width: 100, height: 40, x: 10, y: 200, toJSON: () => ({}),
+    });
+    document.body.appendChild(focusTarget);
+
+    try {
+      tile.click();
+      const guide = document.getElementById('kaira-reading-guide')!;
+      expect(guide).not.toBeNull();
+      expect(guide.style.display).toBe('block');
+
+      document.dispatchEvent(new MouseEvent('mousemove', { clientY: 120, bubbles: true }));
+      expect(guide.style.top).toBe('106px');
+
+      const touchEvt = new Event('touchmove', { bubbles: true }) as unknown as TouchEvent;
+      Object.defineProperty(touchEvt, 'touches', { value: [{ clientY: 300 }] });
+      document.dispatchEvent(touchEvt);
+      expect(guide.style.top).toBe('286px');
+
+      focusTarget.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      expect(guide.style.top).toBe('206px');
+
+      // Disable and verify listeners are cleaned up
+      tile.click();
+      expect(guide.style.display).toBe('none');
+      document.dispatchEvent(new MouseEvent('mousemove', { clientY: 50, bubbles: true }));
+      expect(guide.style.top).toBe('206px');
+    } finally {
+      focusTarget.remove();
+    }
+  });
+
+  it('describes images accurately without inventing filenames or treating empty alt as missing', () => {
+    const root = getWidgetRoot()!;
+    const tile = root.querySelector('[data-control="hideImages"]') as HTMLButtonElement;
+
+    const imgAlt = document.createElement('img');
+    imgAlt.src = 'https://example.com/photo.jpg';
+    imgAlt.alt = 'Mountain sunrise';
+
+    const imgDecorative = document.createElement('img');
+    imgDecorative.src = 'https://example.com/spacer.png';
+    imgDecorative.alt = '';
+
+    const imgMissing = document.createElement('img');
+    imgMissing.src = 'https://example.com/secret-file-name.png';
+
+    const linkWithImg = document.createElement('a');
+    linkWithImg.href = '#';
+    linkWithImg.appendChild(imgAlt);
+
+    document.body.append(linkWithImg, imgDecorative, imgMissing);
+
+    try {
+      tile.click();
+      const tooltip = document.getElementById('kaira-img-tooltip')!;
+      expect(tooltip).not.toBeNull();
+
+      // Keyboard focus on link containing image
+      linkWithImg.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      expect(tooltip.style.display).toBe('block');
+      expect(tooltip.textContent).toBe('Mountain sunrise');
+
+      // Escape dismisses tooltip
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      expect(tooltip.style.display).toBe('none');
+
+      // Decorative alt="" is not treated as missing alt
+      imgDecorative.dispatchEvent(new MouseEvent('mousemove', { clientX: 40, clientY: 40, bubbles: true }));
+      expect(tooltip.style.display).toBe('block');
+      expect(tooltip.textContent).toBe('[Decorative image]');
+
+      // Missing alt does not invent filename
+      imgMissing.dispatchEvent(new MouseEvent('mousemove', { clientX: 60, clientY: 60, bubbles: true }));
+      expect(tooltip.style.display).toBe('block');
+      expect(tooltip.textContent).toBe('[Image without description]');
+      expect(tooltip.textContent).not.toContain('secret-file-name.png');
+
+      // Disable cleans up
+      tile.click();
+      expect(tooltip.style.display).toBe('none');
+      imgAlt.dispatchEvent(new MouseEvent('mousemove', { clientX: 20, clientY: 20, bubbles: true }));
+      expect(tooltip.style.display).toBe('none');
+    } finally {
+      linkWithImg.remove();
+      imgDecorative.remove();
+      imgMissing.remove();
+    }
+  });
+
+  it('uses non-layout-shifting CSS for highlightLinks and highlightTitles and restores on disable', async () => {
+    await import('../src/controls/highlight-links');
+    await import('../src/controls/highlight-titles');
+    const { registry } = await import('../src/controls/base');
+    const linksCtrl = registry.find((c) => c.id === 'highlightLinks')!;
+    const titlesCtrl = registry.find((c) => c.id === 'highlightTitles')!;
+
+    expect(linksCtrl.css).not.toContain('padding');
+    expect(titlesCtrl.css).not.toContain('padding');
+
+    const root = getWidgetRoot()!;
+    const linksTile = root.querySelector('[data-control="highlightLinks"]') as HTMLButtonElement;
+    const titlesTile = root.querySelector('[data-control="highlightTitles"]') as HTMLButtonElement;
+
+    linksTile.click();
+    titlesTile.click();
+    expect(document.documentElement.classList.contains('kaira-highlight-links')).toBe(true);
+    expect(document.documentElement.classList.contains('kaira-highlight-titles')).toBe(true);
+
+    linksTile.click();
+    titlesTile.click();
+    expect(document.documentElement.classList.contains('kaira-highlight-links')).toBe(false);
+    expect(document.documentElement.classList.contains('kaira-highlight-titles')).toBe(false);
+  });
+
+  it('updates section headers dynamically when switching language', () => {
+    const root = getWidgetRoot()!;
+    const langSelect = root.querySelector('.kw-lang') as HTMLSelectElement;
+
+    langSelect.value = 'es';
+    langSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    const esHeaders = Array.from(root.querySelectorAll('.kw-section-title')).map((el) => el.textContent);
+    expect(esHeaders).toEqual(['Visión', 'Lectura', 'Navegación']);
+
+    langSelect.value = 'en';
+    langSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    const enHeaders = Array.from(root.querySelectorAll('.kw-section-title')).map((el) => el.textContent);
+    expect(enHeaders).toEqual(['Vision', 'Reading', 'Navigation']);
   });
 });
