@@ -84,7 +84,7 @@ describe('KAIRA Widget', () => {
     btn.focus();
     btn.click();
     expect(panel.classList.contains('kaira-panel--open')).toBe(true);
-    expect(root.activeElement).toBe(panel);
+    expect(root.activeElement).toBe(root.querySelector('.kw-prof-tile'));
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(panel.classList.contains('kaira-panel--open')).toBe(false);
