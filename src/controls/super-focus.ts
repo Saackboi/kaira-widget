@@ -1,4 +1,4 @@
-// Dims the page with a spotlight on the focused element for keyboard navigation.
+// Dims the page with a spotlight following the mouse/fine pointer, with keyboard focus tracking as fallback.
 
 import { PREFIX, el } from '../state';
 import { register } from './base';
@@ -6,10 +6,26 @@ import { LANG } from '../lang';
 
 const OVERLAY_ID = `${PREFIX}-focus-overlay`;
 const CLIPPING_OVERFLOW = new Set(['hidden', 'scroll', 'auto', 'clip']);
+const POINTER_RADIUS = 180;
+const POINTER_DOWN_SUPPRESS_MS = 300;
+const KEYBOARD_NAV_KEYS = new Set([
+  'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown',
+]);
 
 type MaskableStyle = CSSStyleDeclaration & { webkitMaskImage: string; maskImage: string };
+type FocusMode = 'none' | 'pointer' | 'keyboard';
 
 let rafId = 0;
+let mode: FocusMode = 'none';
+let pointerX = 0;
+let pointerY = 0;
+let hasPointerPos = false;
+let lastPointerDownTime = 0;
+
+let pointerMoveHandler: ((e: PointerEvent | MouseEvent) => void) | null = null;
+let pointerDownHandler: ((e: PointerEvent | MouseEvent) => void) | null = null;
+let pointerLeaveHandler: (() => void) | null = null;
+let keyDownHandler: ((e: KeyboardEvent) => void) | null = null;
 let scrollHandler: (() => void) | null = null;
 let resizeHandler: (() => void) | null = null;
 let windowBlurHandler: (() => void) | null = null;
@@ -34,8 +50,44 @@ function cancelScheduledUpdate(): void {
   }
 }
 
+function applyRadialMask(overlay: HTMLElement, cx: number, cy: number, radius: number): void {
+  const edge = radius * 0.7;
+  setMask(
+    overlay,
+    `radial-gradient(circle ${radius}px at ${cx}px ${cy}px, transparent 0px, transparent ${edge}px, rgba(0,0,0,1) ${radius}px)`,
+  );
+}
+
+function clearSpotlight(overlay: HTMLElement | null): void {
+  cancelScheduledUpdate();
+  hasPointerPos = false;
+  if (overlay) setMask(overlay, 'none');
+}
+
+function isFinePointerEvent(e: PointerEvent | MouseEvent): boolean {
+  return !('pointerType' in e) || e.pointerType !== 'touch';
+}
+
+function isPointerInsideViewport(x: number, y: number): boolean {
+  const vw = window.innerWidth || document.documentElement.clientWidth;
+  const vh = window.innerHeight || document.documentElement.clientHeight;
+  return vw > 0 && vh > 0 && x >= 0 && y >= 0 && x <= vw && y <= vh;
+}
+
+function updatePointerSpotlight(overlay: HTMLElement): void {
+  if (!hasPointerPos || !isPointerInsideViewport(pointerX, pointerY)) {
+    setMask(overlay, 'none');
+    return;
+  }
+  applyRadialMask(overlay, pointerX, pointerY, POINTER_RADIUS);
+}
+
 function updateSpotlight(overlay: HTMLElement): void {
   cancelScheduledUpdate();
+  if (mode === 'pointer') {
+    updatePointerSpotlight(overlay);
+    return;
+  }
   const active = document.activeElement;
   if (
     !active ||
@@ -95,15 +147,41 @@ function updateSpotlight(overlay: HTMLElement): void {
   const cx = visLeft + visWidth / 2;
   const cy = visTop + visHeight / 2;
   const radius = Math.max(visWidth, visHeight) * 1.5 + 60;
-  const edge = radius * 0.7;
-  setMask(
-    overlay,
-    `radial-gradient(circle ${radius}px at ${cx}px ${cy}px, transparent 0px, transparent ${edge}px, rgba(0,0,0,1) ${radius}px)`,
-  );
+  applyRadialMask(overlay, cx, cy, radius);
+}
+
+function scheduleSpotlightUpdate(): void {
+  if (rafId || !el.focusOverlay) return;
+  rafId = requestAnimationFrame(() => {
+    rafId = 0;
+    if (el.focusOverlay) updateSpotlight(el.focusOverlay);
+  });
 }
 
 function detachListeners(): void {
   cancelScheduledUpdate();
+  mode = 'none';
+  hasPointerPos = false;
+  lastPointerDownTime = 0;
+  if (pointerMoveHandler) {
+    document.removeEventListener('pointermove', pointerMoveHandler as EventListener, true);
+    document.removeEventListener('mousemove', pointerMoveHandler as EventListener, true);
+    pointerMoveHandler = null;
+  }
+  if (pointerDownHandler) {
+    document.removeEventListener('pointerdown', pointerDownHandler as EventListener, true);
+    document.removeEventListener('mousedown', pointerDownHandler as EventListener, true);
+    pointerDownHandler = null;
+  }
+  if (pointerLeaveHandler) {
+    document.documentElement.removeEventListener('pointerleave', pointerLeaveHandler);
+    document.documentElement.removeEventListener('mouseleave', pointerLeaveHandler);
+    pointerLeaveHandler = null;
+  }
+  if (keyDownHandler) {
+    document.removeEventListener('keydown', keyDownHandler, true);
+    keyDownHandler = null;
+  }
   if (el.focusHandler) {
     document.removeEventListener('focusin', el.focusHandler);
     el.focusHandler = null;
@@ -163,19 +241,88 @@ register({
       }
       el.focusOverlay = overlay;
       overlay.style.display = 'block';
+      mode = 'keyboard';
+      hasPointerPos = false;
 
       updateSpotlight(overlay);
 
+      if (!pointerMoveHandler) {
+        pointerMoveHandler = (e: PointerEvent | MouseEvent) => {
+          if (!el.focusOverlay || !isFinePointerEvent(e)) return;
+          const target = e.target;
+          if (target instanceof Element && isWidgetElement(target)) {
+            mode = 'pointer';
+            clearSpotlight(el.focusOverlay);
+            return;
+          }
+          if (!isPointerInsideViewport(e.clientX, e.clientY)) {
+            mode = 'pointer';
+            clearSpotlight(el.focusOverlay);
+            return;
+          }
+          mode = 'pointer';
+          pointerX = e.clientX;
+          pointerY = e.clientY;
+          hasPointerPos = true;
+          scheduleSpotlightUpdate();
+        };
+        const moveEvent = typeof PointerEvent !== 'undefined' ? 'pointermove' : 'mousemove';
+        document.addEventListener(moveEvent, pointerMoveHandler as EventListener, { capture: true, passive: true });
+      }
+
+      if (!pointerDownHandler) {
+        pointerDownHandler = (e: PointerEvent | MouseEvent) => {
+          if (!isFinePointerEvent(e)) return;
+          lastPointerDownTime = Date.now();
+        };
+        const downEvent = typeof PointerEvent !== 'undefined' ? 'pointerdown' : 'mousedown';
+        document.addEventListener(downEvent, pointerDownHandler as EventListener, { capture: true, passive: true });
+      }
+
+      if (!pointerLeaveHandler) {
+        pointerLeaveHandler = () => {
+          if (mode === 'pointer') {
+            clearSpotlight(el.focusOverlay);
+          }
+        };
+        const leaveEvent = typeof PointerEvent !== 'undefined' ? 'pointerleave' : 'mouseleave';
+        document.documentElement.addEventListener(leaveEvent, pointerLeaveHandler);
+      }
+
+      if (!keyDownHandler) {
+        keyDownHandler = (e: KeyboardEvent) => {
+          if (!KEYBOARD_NAV_KEYS.has(e.key)) return;
+          lastPointerDownTime = 0;
+          if (mode !== 'keyboard') {
+            mode = 'keyboard';
+            hasPointerPos = false;
+            if (el.focusOverlay) updateSpotlight(el.focusOverlay);
+          }
+        };
+        document.addEventListener('keydown', keyDownHandler, { capture: true, passive: true });
+      }
+
       if (!el.focusHandler) {
-        el.focusHandler = () => {
-          if (el.focusOverlay) updateSpotlight(el.focusOverlay);
+        el.focusHandler = (e: FocusEvent) => {
+          if (!el.focusOverlay) return;
+          // Ignore focusin caused by a recent mouse/pen pointerdown so pointer spotlight does not jump.
+          if (mode === 'pointer' && Date.now() - lastPointerDownTime < POINTER_DOWN_SUPPRESS_MS) {
+            return;
+          }
+          if (e.target instanceof Element && isWidgetElement(e.target)) {
+            if (mode === 'keyboard') setMask(el.focusOverlay, 'none');
+            return;
+          }
+          mode = 'keyboard';
+          hasPointerPos = false;
+          updateSpotlight(el.focusOverlay);
         };
         document.addEventListener('focusin', el.focusHandler);
       }
 
       if (!el.blurHandler) {
         el.blurHandler = (e: FocusEvent) => {
-          if (!el.focusOverlay) return;
+          if (!el.focusOverlay || mode !== 'keyboard') return;
           const next = e.relatedTarget;
           if (
             !next ||
@@ -192,11 +339,8 @@ register({
 
       if (!scrollHandler && !resizeHandler) {
         const scheduleUpdate = () => {
-          if (rafId || !el.focusOverlay) return;
-          rafId = requestAnimationFrame(() => {
-            rafId = 0;
-            if (el.focusOverlay) updateSpotlight(el.focusOverlay);
-          });
+          if (mode !== 'keyboard') return;
+          scheduleSpotlightUpdate();
         };
         scrollHandler = scheduleUpdate;
         resizeHandler = scheduleUpdate;
@@ -206,15 +350,14 @@ register({
 
       if (!windowBlurHandler) {
         windowBlurHandler = () => {
-          cancelScheduledUpdate();
-          if (el.focusOverlay) setMask(el.focusOverlay, 'none');
+          clearSpotlight(el.focusOverlay);
         };
         window.addEventListener('blur', windowBlurHandler);
       }
 
       if (!windowFocusHandler) {
         windowFocusHandler = () => {
-          if (el.focusOverlay) updateSpotlight(el.focusOverlay);
+          if (el.focusOverlay && mode === 'keyboard') updateSpotlight(el.focusOverlay);
         };
         window.addEventListener('focus', windowFocusHandler);
       }

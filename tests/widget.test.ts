@@ -318,6 +318,77 @@ describe('Super Focus', () => {
     expect(document.getElementById('kaira-focus-overlay')).toBeNull();
     scroller.remove();
   });
+
+  it('follows fine pointer over noninteractive content, ignores touch, clears on widget/leave, and switches cleanly with Tab', async () => {
+    const root = getWidgetRoot()!;
+    const sfTile = root.querySelector('[data-control="superFocus"]') as HTMLButtonElement;
+    const host = document.getElementById('kaira-host')!;
+
+    const paragraph = document.createElement('p');
+    paragraph.textContent = 'Noninteractive text';
+    const input = document.createElement('input');
+    input.getBoundingClientRect = () =>
+      ({ left: 20, top: 300, right: 180, bottom: 340, width: 160, height: 40, x: 20, y: 300, toJSON: () => ({}) } as DOMRect);
+    document.body.append(paragraph, input);
+
+    const moveEventName = typeof PointerEvent !== 'undefined' ? 'pointermove' : 'mousemove';
+    const downEventName = typeof PointerEvent !== 'undefined' ? 'pointerdown' : 'mousedown';
+    const leaveEventName = typeof PointerEvent !== 'undefined' ? 'pointerleave' : 'mouseleave';
+
+    try {
+      sfTile.click();
+      const overlay = document.getElementById('kaira-focus-overlay') as HTMLDivElement;
+      expect(overlay).not.toBeNull();
+
+      // Pointer moves over noninteractive <p> without clicking -> spotlight follows cursor
+      paragraph.dispatchEvent(new MouseEvent(moveEventName, { clientX: 220, clientY: 140, bubbles: true }));
+      await new Promise((r) => requestAnimationFrame(r));
+      expect(overlay.style.maskImage).toContain('220px 140px');
+
+      // Touch pointermove is ignored
+      const touchEvt = new MouseEvent(moveEventName, { clientX: 400, clientY: 400, bubbles: true });
+      Object.defineProperty(touchEvt, 'pointerType', { value: 'touch' });
+      paragraph.dispatchEvent(touchEvt);
+      await new Promise((r) => requestAnimationFrame(r));
+      expect(overlay.style.maskImage).toContain('220px 140px');
+
+      // Pointer click-focus on host input stays in pointer mode without jumping to input center
+      input.dispatchEvent(new MouseEvent(downEventName, { clientX: 220, clientY: 140, bubbles: true }));
+      input.focus();
+      input.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      expect(overlay.style.maskImage).toContain('220px 140px');
+
+      // Tab key switches to keyboard mode and spotlights focused element
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+      input.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      expect(overlay.style.maskImage).toContain('100px 320px');
+
+      // Moving pointer again switches back to pointer mode
+      paragraph.dispatchEvent(new MouseEvent(moveEventName, { clientX: 310, clientY: 210, bubbles: true }));
+      await new Promise((r) => requestAnimationFrame(r));
+      expect(overlay.style.maskImage).toContain('310px 210px');
+
+      // Hovering over widget host clears spotlight
+      host.dispatchEvent(new MouseEvent(moveEventName, { clientX: 10, clientY: 10, bubbles: true }));
+      await new Promise((r) => requestAnimationFrame(r));
+      expect(overlay.style.maskImage).toBe('none');
+
+      // Moving back to host content restores spotlight, leaving viewport clears it
+      paragraph.dispatchEvent(new MouseEvent(moveEventName, { clientX: 150, clientY: 180, bubbles: true }));
+      await new Promise((r) => requestAnimationFrame(r));
+      expect(overlay.style.maskImage).toContain('150px 180px');
+
+      document.documentElement.dispatchEvent(new Event(leaveEventName));
+      expect(overlay.style.maskImage).toBe('none');
+
+      // Disabling removes overlay and listeners cleanly
+      sfTile.click();
+      expect(document.getElementById('kaira-focus-overlay')).toBeNull();
+    } finally {
+      paragraph.remove();
+      input.remove();
+    }
+  });
 });
 
 describe('Sections', () => {
