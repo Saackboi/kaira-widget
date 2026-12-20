@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "KAIRA Accessibility Widget",
+  "version": "1.0",
+  "description": "Floating accessibility toolbar — adjust contrast, font size, spacing, and more on any website",
+  "icons": {
+    "16": "icon-16.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
+  },
+  "content_scripts": [{
+    "matches": ["<all_urls>"],
+    "js": ["kaira.js"],
+    "run_at": "document_end"
+  }],
+  "web_accessible_resources": [{
+    "resources": ["OpenDyslexic-Regular.woff2", "OpenDyslexic-Bold.woff2", "kaira-cursor.svg"],
+    "matches": ["<all_urls>"]
+  }]
+}

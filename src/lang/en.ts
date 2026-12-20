@@ -4,6 +4,8 @@ export interface LangPack {
   panelAriaLabel: string;
   btnAriaLabel: string;
   closeBtnAriaLabel: string;
+  langSelectAriaLabel: string;
+  profileActive: string;
   sectionVision: string;
   sectionReading: string;
   sectionNavigation: string;
@@ -16,6 +18,7 @@ export interface LangPack {
   tileOn: string;
   tileLevel: string;
   noImageAlt: string;
+  decorativeImage: string;
   controls: Record<string, string>;
   profileData: Record<string, { label: string; description: string }>;
 }
@@ -26,6 +29,8 @@ export const BASE: LangPack = {
   panelAriaLabel: 'Accessibility panel',
   btnAriaLabel: 'Accessibility options',
   closeBtnAriaLabel: 'Close panel',
+  langSelectAriaLabel: 'Language',
+  profileActive: 'Active',
   sectionVision: 'Vision',
   sectionReading: 'Reading',
   sectionNavigation: 'Navigation',
@@ -38,6 +43,7 @@ export const BASE: LangPack = {
   tileOn: 'On',
   tileLevel: 'Nv',
   noImageAlt: '[Image without description]',
+  decorativeImage: '[Decorative image]',
   controls: {
     contrast: 'High Contrast',
     textSize: 'Enlarge Text',

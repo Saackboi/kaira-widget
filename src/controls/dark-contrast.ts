@@ -1,7 +1,8 @@
-// Inverts page colors (with un-inverted images/video) for dark mode.
+// Inverts page colors (with un-inverted images/video/canvas) for dark mode via the shared filter overlay.
 
-import { PREFIX } from '../state';
+import { PREFIX, pref } from '../state';
 import { register } from './base';
+import { syncFilterOverlay } from './filters';
 import { LANG } from '../lang';
 
 register({
@@ -11,10 +12,7 @@ register({
   section: 'vision',
   type: 'toggle',
   css: [
-    `html.${PREFIX}-dark-contrast {`,
-    '  filter: invert(1) hue-rotate(180deg) !important;',
-    '}',
-    // Un-invert images and videos so they stay natural
+    // Un-invert images, videos, and canvas so double-inversion with the overlay keeps media natural.
     `html.${PREFIX}-dark-contrast img,`,
     `html.${PREFIX}-dark-contrast video,`,
     `html.${PREFIX}-dark-contrast canvas {`,
@@ -22,6 +20,9 @@ register({
     '}',
   ].join('\n'),
   apply(on: boolean | string) {
-    document.documentElement.classList.toggle(`${PREFIX}-dark-contrast`, !!on);
+    const active = !!on;
+    pref.darkContrast = active;
+    document.documentElement.classList.toggle(`${PREFIX}-dark-contrast`, active);
+    syncFilterOverlay();
   },
 });

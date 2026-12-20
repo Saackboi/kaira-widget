@@ -1,22 +1,57 @@
-// Collects all CSS from base styles and control-level rules into one <style> tag.
+// Injects widget shadow DOM and global page styles without requiring unsafe-inline CSS.
 
 import { PREFIX } from './state';
 import { registry } from './controls/base';
+import widgetCSS from './ui/styles.css?raw';
 
-export function injectStyles(): void {
+const GLOBAL_STYLE_ID = `${PREFIX}-styles-global`;
+const BACKDROP_CSS = [
+  `#${PREFIX}-backdrop{position:fixed;inset:0;background-color:transparent;z-index:999998;pointer-events:none;visibility:hidden;transition:background-color 400ms cubic-bezier(0.215,0.61,0.355,1),visibility 0s linear 400ms;}`,
+  `#${PREFIX}-backdrop.is-open{background-color:rgba(17,24,39,0.32);pointer-events:auto;visibility:visible;transition:background-color 400ms cubic-bezier(0.215,0.61,0.355,1),visibility 0s linear 0s;}`,
+  `#${PREFIX}-backdrop.kaira-paused{transition:none !important;}`,
+  `#${PREFIX}-filter-overlay{position:fixed;inset:0;pointer-events:none;z-index:999996;display:none;}`,
+].join('\n');
+
+let globalInjected = false;
+
+function getScriptNonce(): string {
+  if (typeof document === 'undefined') return '';
+  const s = document.currentScript as HTMLScriptElement | null;
+  return s?.nonce || s?.getAttribute('nonce') || s?.getAttribute('data-csp-nonce') || '';
+}
+
+export const SCRIPT_NONCE = getScriptNonce();
+
+export function applyStyleSheet(target: Document | ShadowRoot, cssText: string, fallbackId?: string): void {
+  if (
+    typeof CSSStyleSheet !== 'undefined' &&
+    'replaceSync' in CSSStyleSheet.prototype &&
+    'adoptedStyleSheets' in target
+  ) {
+    try {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(cssText);
+      target.adoptedStyleSheets = [...target.adoptedStyleSheets, sheet];
+      return;
+    } catch {
+      // Fall back to <style> injection if constructable stylesheets fail in this environment.
+    }
+  }
+
   const style = document.createElement('style');
-  style.textContent = [
-    `#${PREFIX}-panel { display:none; }`,
-    `#${PREFIX}-panel.${PREFIX}-panel--open {`,
-    '  display:block;',
-    `  animation:${PREFIX}SlideUp 0.25s ease;`,
-    '}',
-    `@keyframes ${PREFIX}SlideUp {`,
-    '  from { opacity:0; transform:translateY(8px); }',
-    '  to   { opacity:1; transform:translateY(0); }',
-    '}',
-    '',
-    ...registry.filter((c) => c.css).map((c) => c.css!),
-  ].join('\n');
-  document.head.appendChild(style);
+  if (fallbackId) style.id = fallbackId;
+  if (SCRIPT_NONCE) style.nonce = SCRIPT_NONCE;
+  style.textContent = cssText;
+  const parent = target instanceof Document ? target.head : target;
+  parent.appendChild(style);
+}
+
+export function injectStyles(root: ShadowRoot): void {
+  applyStyleSheet(root, widgetCSS);
+
+  if (globalInjected || document.getElementById(GLOBAL_STYLE_ID)) return;
+  globalInjected = true;
+
+  const globalCSS = [BACKDROP_CSS, ...registry.filter((c) => c.css).map((c) => c.css!)].join('\n');
+  applyStyleSheet(document, globalCSS, GLOBAL_STYLE_ID);
 }

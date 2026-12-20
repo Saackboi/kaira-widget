@@ -2,7 +2,39 @@
 
 export const PREFIX = 'kaira';
 
+// Capture script URL at evaluation time so co-hosted assets resolve next to kaira.js.
+const SCRIPT_SRC =
+  (typeof document !== 'undefined'
+    ? (document.currentScript as HTMLScriptElement | null)?.src
+    : '') || '';
+
+type ExtensionRuntime = { getURL?: (path: string) => string };
+
+export function resolveAssetUrl(filename: string): string {
+  const g = globalThis as {
+    browser?: { runtime?: ExtensionRuntime };
+    chrome?: { runtime?: ExtensionRuntime };
+  };
+  const runtime = g.browser?.runtime ?? g.chrome?.runtime;
+  if (typeof runtime?.getURL === 'function') {
+    try {
+      return runtime.getURL(filename);
+    } catch {
+      // Not running in an extension content script context.
+    }
+  }
+  if (SCRIPT_SRC) {
+    try {
+      return new URL(filename, SCRIPT_SRC).href;
+    } catch {
+      // Fall back to relative filename if SCRIPT_SRC cannot be parsed.
+    }
+  }
+  return filename;
+}
+
 export const STORAGE_KEY = `${PREFIX}-prefs`;
+export const HINT_STORAGE_KEY = `${PREFIX}-shortcut-hint-seen`;
 
 export const TEXT_SIZE_LEVELS = [16, 18, 20, 22];
 
@@ -28,23 +60,21 @@ export interface Prefs {
   lang: string;
 }
 
-export interface ToggleRefs {
-  row: HTMLElement;
-  slider: HTMLElement;
-  dot: HTMLElement;
-}
-
 // Cache of DOM element references so controls don't query the DOM repeatedly.
 export interface ElementCache {
   container: HTMLDivElement | null;
   btn: HTMLButtonElement | null;
   panel: HTMLDivElement | null;
   panelBody: HTMLDivElement | null;
+  panelTitle: HTMLElement | null;
+  langSelect: HTMLSelectElement | null;
+  closeBtn: HTMLButtonElement | null;
+  backdrop: HTMLDivElement | null;
   guide: HTMLDivElement | null;
   textSizeDisplay: HTMLSpanElement | null;
-  toggles: Record<string, ToggleRefs>;
   guideHandler: ((e: MouseEvent) => void) | null;
   focusOverlay: HTMLDivElement | null;
+  filterOverlay: HTMLDivElement | null;
   focusHandler: ((e: FocusEvent) => void) | null;
   blurHandler: ((e: FocusEvent) => void) | null;
 }
@@ -75,11 +105,15 @@ export const el: ElementCache = {
   btn: null,
   panel: null,
   panelBody: null,
+  panelTitle: null,
+  langSelect: null,
+  closeBtn: null,
+  backdrop: null,
   guide: null,
   textSizeDisplay: null,
-  toggles: {},
   guideHandler: null,
   focusOverlay: null,
+  filterOverlay: null,
   focusHandler: null,
   blurHandler: null,
 };
@@ -124,7 +158,3 @@ export function loadPrefs(): void {
   }
 }
 
-export function applySliderVisual(slider: HTMLElement, dot: HTMLElement, checked: boolean): void {
-  slider.style.background = checked ? '#1a1a2e' : '#d1d5db';
-  dot.style.transform = checked ? 'translateX(18px)' : 'translateX(0)';
-}

@@ -6,6 +6,8 @@ export const ES: Partial<LangPack> = {
   panelAriaLabel: 'Panel de accesibilidad',
   btnAriaLabel: 'Opciones de accesibilidad',
   closeBtnAriaLabel: 'Cerrar panel',
+  langSelectAriaLabel: 'Idioma',
+  profileActive: 'Activo',
   sectionVision: 'Visión',
   sectionReading: 'Lectura',
   sectionNavigation: 'Navegación',
@@ -15,6 +17,7 @@ export const ES: Partial<LangPack> = {
   textSizeDecrease: 'Reducir texto',
   textSizeIncrease: 'Agrandar texto',
   noImageAlt: '[Imagen sin descripción]',
+  decorativeImage: '[Imagen decorativa]',
   controls: {
     contrast: 'Alto Contraste',
     textSize: 'Agrandar Texto',

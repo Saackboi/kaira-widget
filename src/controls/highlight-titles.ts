@@ -1,8 +1,10 @@
-// Adds background color and outline to all h1-h6 headings.
+// Adds non-layout-shifting tint and dashed outline to all headings.
 
 import { PREFIX } from '../state';
 import { register } from './base';
 import { LANG } from '../lang';
+
+const HEADING_SELECTOR = `html.${PREFIX}-highlight-titles :is(h1, h2, h3, h4, h5, h6, [role="heading"])`;
 
 register({
   id: 'highlightTitles',
@@ -11,18 +13,14 @@ register({
   section: 'navigation',
   type: 'toggle',
   css: [
-    `html.${PREFIX}-highlight-titles h1,`,
-    `html.${PREFIX}-highlight-titles h2,`,
-    `html.${PREFIX}-highlight-titles h3,`,
-    `html.${PREFIX}-highlight-titles h4,`,
-    `html.${PREFIX}-highlight-titles h5,`,
-    `html.${PREFIX}-highlight-titles h6 {`,
-    '  background-color: #fef3c7 !important;',
-    '  color: #92400e !important;',
-    '  outline: 2px solid #f59e0b !important;',
-    '  outline-offset: 2px !important;',
-    '  padding: 4px 8px !important;',
+    `${HEADING_SELECTOR} {`,
+    '  background-color: rgba(245, 158, 11, 0.14) !important;',
+    '  outline: 2px dashed #f59e0b !important;',
+    '  outline-offset: 3px !important;',
     '  border-radius: 4px !important;',
+    '}',
+    `${HEADING_SELECTOR}:focus-visible {`,
+    '  outline-style: solid !important;',
     '}',
   ].join('\n'),
   apply(on: boolean | string) {
