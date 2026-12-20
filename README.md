@@ -9,10 +9,12 @@ Un widget de accesibilidad para que cada persona adapte la lectura y navegación
 **1.** Pega este script justo antes de `</body>`:
 
 ```html
-<script src="https://kaira-widget.pages.dev/kaira.js" async></script>
+<script src="https://cdn.kairapanel.com/kaira.js" async></script>
 ```
 
 **2.** Guarda y publica la página. El widget aparecerá automáticamente.
+
+El script se carga desde el CDN de KAIRA. Revisa la [política de privacidad](https://kairapanel.com/docs/privacidad/) y la [guía de compatibilidad](https://kairapanel.com/docs/compatibilidad/) antes de integrarlo.
 
 ## Próximamente
 
