@@ -151,8 +151,10 @@ export function openPanel(): void {
 
   el.panel.removeAttribute('inert');
   el.panel.removeAttribute('aria-hidden');
+  if (el.panel.scrollTop !== 0) {
+    el.panel.scrollTop = 0;
+  }
   el.panel.classList.add(`${PREFIX}-panel--open`);
-  el.panel.scrollTop = 0;
 
   el.btn.setAttribute('aria-expanded', 'true');
   el.btn.setAttribute('aria-hidden', 'true');

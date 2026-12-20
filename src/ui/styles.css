@@ -46,8 +46,11 @@
   --kw-dismiss: 200ms cubic-bezier(0.33, 0.17, 0.67, 0.5);
   --kw-color: 200ms cubic-bezier(0.25, 0.1, 0.25, 1);
   --kw-swap: 150ms cubic-bezier(0.23, 1, 0.32, 1);
-  --kw-panel-from: translateY(6px) scale(0.8);
-  --kw-panel-blur: blur(4px);
+  --kw-panel-open: 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  --kw-panel-fade-in: 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  --kw-panel-close: 140ms cubic-bezier(0.4, 0, 1, 1);
+  --kw-reduced-fade: 120ms ease-out;
+  --kw-panel-from: translateY(8px) scale(0.96);
 }
 
 /* ── Reset ── */
@@ -99,8 +102,8 @@
   transform: scale(1);
   opacity: 1;
   transition:
-    transform var(--kw-spring-pop),
-    opacity var(--kw-reveal),
+    transform var(--kw-panel-open),
+    opacity var(--kw-panel-fade-in),
     border-color var(--kw-color),
     box-shadow var(--kw-color),
     color var(--kw-color),
@@ -214,14 +217,14 @@
 }
 
 #kaira-btn.is-hidden {
-  transform: scale(0.7);
+  transform: scale(0.84);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
   transition:
-    transform var(--kw-dismiss),
-    opacity var(--kw-dismiss),
-    visibility 0s linear 200ms;
+    transform var(--kw-panel-close),
+    opacity var(--kw-panel-close),
+    visibility 0s linear 140ms;
 }
 
 /* ── Panel (anchored popover / modal dialog) ── */
@@ -247,27 +250,24 @@
   scroll-padding-bottom: 16px;
   transform-origin: bottom right;
   transform: var(--kw-panel-from);
-  filter: var(--kw-panel-blur);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+  contain: layout style;
   transition:
-    transform var(--kw-dismiss),
-    filter var(--kw-dismiss),
-    opacity var(--kw-dismiss),
-    visibility 0s linear 200ms;
+    transform var(--kw-panel-close),
+    opacity var(--kw-panel-close),
+    visibility 0s linear 140ms;
 }
 
 #kaira-panel.kaira-panel--open {
   transform: translateY(0) scale(1);
-  filter: blur(0px);
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
   transition:
-    transform var(--kw-spring-pop),
-    filter var(--kw-reveal),
-    opacity var(--kw-reveal),
+    transform var(--kw-panel-open),
+    opacity var(--kw-panel-fade-in),
     visibility 0s linear 0s;
 }
 
@@ -850,6 +850,15 @@
   color: var(--kw-text-secondary);
 }
 
+/* ── Large viewport panel sizing (desktop) ── */
+@media (min-width: 1200px) and (min-height: 541px) {
+  #kaira-panel {
+    width: clamp(480px, 40vw, 560px);
+    max-height: min(calc(100vh - 64px), 780px);
+    max-height: min(calc(100dvh - 64px), 780px);
+  }
+}
+
 /* ── Mobile & short landscape responsive layout ── */
 @media (max-width: 768px) {
   #kaira-panel {
@@ -952,23 +961,36 @@
 @media (prefers-reduced-motion: reduce) {
   #kaira-container {
     --kw-panel-from: none;
-    --kw-panel-blur: none;
   }
 
   #kaira-panel {
     transform: none;
-    filter: none;
     transition:
-      opacity var(--kw-swap),
-      visibility 0s linear 150ms;
+      opacity var(--kw-reduced-fade),
+      visibility 0s linear 120ms;
   }
 
   #kaira-panel.kaira-panel--open {
     transform: none;
-    filter: none;
     transition:
-      opacity var(--kw-swap),
+      opacity var(--kw-reduced-fade),
       visibility 0s linear 0s;
+  }
+
+  #kaira-btn {
+    transition:
+      opacity var(--kw-reduced-fade),
+      border-color var(--kw-color),
+      box-shadow var(--kw-color),
+      color var(--kw-color),
+      background-color var(--kw-color),
+      visibility 0s linear 0s;
+  }
+
+  #kaira-btn.is-hidden {
+    transition:
+      opacity var(--kw-reduced-fade),
+      visibility 0s linear 120ms;
   }
 
   #kaira-btn,
