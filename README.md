@@ -4,10 +4,10 @@ A lightweight, embeddable accessibility widget that adds a floating toolbar to a
 
 ## Quick start
 
-Pin to a specific release artifact version (for example, `1.1.0`) and co-host the `dist/` files in the same directory so the self-hosted OpenDyslexic font files and large-cursor SVG resolve alongside `kaira.js`:
+Pin to a specific release artifact version (for example, `0.1.0`) and co-host the `dist/` files in the same directory so the self-hosted OpenDyslexic font files and large-cursor SVG resolve alongside `kaira.js`:
 
 ```text
-/vendor/kaira/1.1.0/
+/vendor/kaira/0.1.0/
 ├── kaira.js
 ├── kaira-cursor.svg
 ├── OpenDyslexic-Regular.woff2
@@ -19,10 +19,10 @@ Embed the script from that pinned directory (unkeyed standalone install, or with
 
 ```html
 <!-- Unkeyed standalone install -->
-<script src="/vendor/kaira/1.1.0/kaira.js"></script>
+<script src="/vendor/kaira/0.1.0/kaira.js"></script>
 
 <!-- Keyed install (fetches site theme from api.kaira.io) -->
-<script src="/vendor/kaira/1.1.0/kaira.js" data-site-key="YOUR_SITE_KEY"></script>
+<script src="/vendor/kaira/0.1.0/kaira.js" data-site-key="YOUR_SITE_KEY"></script>
 ```
 
 No CSS imports or additional setup required — the widget injects everything it needs, and `OpenDyslexic` is loaded from the co-hosted `.woff2` files only when the Dyslexia Font control (or Dyslexia profile) is enabled.
@@ -57,7 +57,7 @@ The `index.html` page is a local playground where you can test all controls duri
 - **Language:** Vanilla TypeScript (no framework dependencies)
 - **Build:** Vite → standalone `kaira.js` (IIFE, minified with Terser)
 - **Testing:** Vitest + jsdom
-- **Output:** Single self-contained JavaScript file (about 81 KB before gzip, 21 KB gzipped in v1.1.0).
+- **Output:** Single self-contained JS file (~29 KB gzipped ~7.5 KB)
 
 ## Output
 
