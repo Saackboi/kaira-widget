@@ -5,6 +5,7 @@ import { registry } from './controls/base';
 import { applyTextSize } from './controls/text-size';
 import { LANG, setLang } from './lang';
 import { injectStyles } from './styles';
+import { sanitizeLogoUrl, sanitizeThemePayload } from './theme';
 import { buildContainer, buildButton, buildPanel, handleOutsideClick, handleKeyDown, syncLauncherLabel, scheduleShortcutHint } from './ui/container';
 import { buildSection, buildProfilesSection, syncTileStates } from './ui/section';
 
@@ -64,17 +65,18 @@ import './controls/profiles';
     if (!SITE_KEY) return;
     fetch(`${API_BASE}/widget/theme?siteKey=${encodeURIComponent(SITE_KEY)}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((theme) => {
+      .then((rawTheme) => {
+        const theme = sanitizeThemePayload(rawTheme);
         if (!theme) return;
-        for (const [key, value] of Object.entries(theme)) {
-          host.style.setProperty(`--kw-${key}`, value as string);
+        for (const [prop, value] of Object.entries(theme.properties)) {
+          host.style.setProperty(prop, value);
         }
-        if (theme.logo && el.container) {
+        if (theme.logoUrl && el.container) {
           const existing = el.container.querySelector('.kw-logo');
           if (existing) {
             const img = document.createElement('img');
             img.className = 'kw-logo';
-            img.src = theme.logo as string;
+            img.src = theme.logoUrl;
             img.alt = 'Logo';
             existing.replaceWith(img);
           }
@@ -130,7 +132,8 @@ import './controls/profiles';
     document.body.appendChild(host);
     applyDefaultTheme(host);
     fetchTheme(host);
-    const logoUrl = host.style.getPropertyValue('--kw-logo-src') || undefined;
+    const rawLogoUrl = host.style.getPropertyValue('--kw-logo-src') || undefined;
+    const logoUrl = rawLogoUrl ? (sanitizeLogoUrl(rawLogoUrl) ?? undefined) : undefined;
     const root = host.attachShadow({ mode: 'open' });
 
     el.container = buildContainer(SITE_KEY);
