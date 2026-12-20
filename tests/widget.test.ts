@@ -1022,3 +1022,72 @@ describe('Responsive #kaira-panel sizing', () => {
     expect(cssText.indexOf(shortMatch![0])).toBeGreaterThan(cssText.indexOf(largeMatch![0]));
   });
 });
+
+describe('Open/close motion, interruption, and CSP safety', () => {
+  it('uses compositor-only properties for panel and backdrop without blur filters', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const cssText = readFileSync(resolve(process.cwd(), 'src/ui/styles.css'), 'utf8');
+    const stylesTs = readFileSync(resolve(process.cwd(), 'src/styles.ts'), 'utf8');
+
+    // Panel open/close must not animate expensive blur filters
+    expect(cssText).not.toContain('--kw-panel-blur');
+    expect(cssText).not.toMatch(/#kaira-panel[\s\S]*?filter\s*:/);
+    expect(cssText).toContain('contain: layout style;');
+
+    // Reduced-motion block must cover both panel and launcher hide/reveal
+    const rmMatch = cssText.match(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?\n\}/);
+    expect(rmMatch).not.toBeNull();
+    expect(rmMatch![0]).toContain('#kaira-panel');
+    expect(rmMatch![0]).toContain('#kaira-btn');
+    expect(rmMatch![0]).toContain('#kaira-btn.is-hidden');
+
+    // Backdrop animates opacity instead of background-color and honors reduced motion & pause
+    expect(stylesTs).toContain('transition:opacity');
+    expect(stylesTs).not.toContain('transition:background-color');
+    expect(stylesTs).toContain('contain:strict');
+    expect(stylesTs).toContain('prefers-reduced-motion:reduce');
+    expect(stylesTs).toContain('kaira-paused{transition:none !important;}');
+  });
+
+  it('maintains DOM, ARIA, backdrop, and focus state across rapid open/close interruptions', () => {
+    const root = getWidgetRoot()!;
+    const btn = root.getElementById('kaira-btn') as HTMLButtonElement;
+    const panel = root.getElementById('kaira-panel') as HTMLDivElement;
+    const closeBtn = root.querySelector('.kw-close') as HTMLButtonElement;
+    const backdrop = document.getElementById('kaira-backdrop') as HTMLDivElement;
+
+    // Rapid open -> close -> reopen -> close
+    btn.focus();
+    btn.click();
+    expect(panel.classList.contains('kaira-panel--open')).toBe(true);
+    expect(backdrop.classList.contains('is-open')).toBe(true);
+    expect(btn.classList.contains('is-hidden')).toBe(true);
+
+    closeBtn.click();
+    expect(panel.classList.contains('kaira-panel--open')).toBe(false);
+    expect(panel.hasAttribute('inert')).toBe(true);
+    expect(backdrop.classList.contains('is-open')).toBe(false);
+    expect(btn.classList.contains('is-hidden')).toBe(false);
+    expect(root.activeElement).toBe(btn);
+
+    btn.click();
+    expect(panel.classList.contains('kaira-panel--open')).toBe(true);
+    expect(panel.hasAttribute('inert')).toBe(false);
+    expect(panel.hasAttribute('aria-hidden')).toBe(false);
+    expect(btn.getAttribute('aria-expanded')).toBe('true');
+    expect(btn.hasAttribute('inert')).toBe(true);
+    expect(backdrop.classList.contains('is-open')).toBe(true);
+    expect(root.activeElement).toBe(root.querySelector('.kw-prof-tile'));
+
+    // Outside click (backdrop click) closes cleanly without stealing focus back
+    backdrop.click();
+    expect(panel.classList.contains('kaira-panel--open')).toBe(false);
+    expect(panel.hasAttribute('inert')).toBe(true);
+    expect(panel.getAttribute('aria-hidden')).toBe('true');
+    expect(btn.getAttribute('aria-expanded')).toBe('false');
+    expect(btn.hasAttribute('inert')).toBe(false);
+    expect(btn.classList.contains('is-hidden')).toBe(false);
+    expect(backdrop.classList.contains('is-open')).toBe(false);
+  });
+});
