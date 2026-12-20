@@ -35,7 +35,7 @@ export const BASE: LangPack = {
   sectionReading: 'Reading',
   sectionNavigation: 'Navigation',
   profilesTitle: 'Profiles',
-  profilesSubtitle: 'Profiles (1-click)',
+  profilesSubtitle: 'Profiles (Experimental)',
   resetAll: 'Reset All',
   textSizeDecrease: 'Decrease text size',
   textSizeIncrease: 'Increase text size',
@@ -61,9 +61,9 @@ export const BASE: LangPack = {
     hideImages: 'Describe Images',
   },
   profileData: {
-    seizure: { label: 'Seizure', description: 'Stops animations & reduces saturation' },
-    lowVision: { label: 'Low Vision', description: 'High contrast + large text + cursor' },
-    adhd: { label: 'ADHD', description: 'Super focus + no animations + titles' },
-    dyslexia: { label: 'Dyslexia', description: 'Dyslexia font + spacing + guide' },
+    seizure: { label: 'Seizure (Experimental)', description: 'Pauses CSS animations + low saturation' },
+    lowVision: { label: 'Low Vision (Experimental)', description: 'High contrast + larger text' },
+    adhd: { label: 'ADHD (Experimental)', description: 'Super focus + pause animations' },
+    dyslexia: { label: 'Dyslexia (Experimental)', description: 'Dyslexia font + text spacing' },
   },
 };
