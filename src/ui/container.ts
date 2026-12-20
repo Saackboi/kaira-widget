@@ -3,6 +3,7 @@
 
 import { PREFIX, HINT_STORAGE_KEY, el, pref } from '../state';
 import { LANG } from '../lang';
+import { sanitizeLogoUrl } from '../theme';
 import {
   clearSelectPopup,
   getInitialPanelFocus,
@@ -317,8 +318,9 @@ export function buildPanel(currentLang: string, onLangChange: (code: string) => 
   const hdr = document.createElement('div');
   hdr.className = 'kw-hdr';
 
-  const logo = logoUrl
-    ? (() => { const img = document.createElement('img'); img.className = 'kw-logo'; img.src = logoUrl; img.alt = ''; img.setAttribute('aria-hidden', 'true'); return img; })()
+  const safeLogoUrl = logoUrl ? sanitizeLogoUrl(logoUrl) : null;
+  const logo = safeLogoUrl
+    ? (() => { const img = document.createElement('img'); img.className = 'kw-logo'; img.src = safeLogoUrl; img.alt = ''; img.setAttribute('aria-hidden', 'true'); return img; })()
     : new DOMParser().parseFromString(logoMarkup, 'image/svg+xml').documentElement as unknown as SVGElement;
 
   const tw = document.createElement('div');
