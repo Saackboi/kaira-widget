@@ -12,7 +12,7 @@ export const ES: Partial<LangPack> = {
   sectionReading: 'Lectura',
   sectionNavigation: 'Navegación',
   profilesTitle: 'Perfiles',
-  profilesSubtitle: 'Perfiles (1 clic)',
+  profilesSubtitle: 'Perfiles (Experimental)',
   resetAll: 'Restablecer todo',
   textSizeDecrease: 'Reducir texto',
   textSizeIncrease: 'Agrandar texto',
@@ -34,9 +34,9 @@ export const ES: Partial<LangPack> = {
     hideImages: 'Describir Imágenes',
   },
   profileData: {
-    seizure: { label: 'Convulsiones', description: 'Detiene animaciones y reduce saturación' },
-    lowVision: { label: 'Baja Visión', description: 'Alto contraste + texto grande + cursor' },
-    adhd: { label: 'TDAH', description: 'Super focus + sin animaciones + títulos' },
-    dyslexia: { label: 'Dislexia', description: 'Fuente dislexia + espaciado + guía' },
+    seizure: { label: 'Convulsiones (Experimental)', description: 'Pausa animaciones CSS + baja saturación' },
+    lowVision: { label: 'Baja Visión (Experimental)', description: 'Alto contraste + texto más grande' },
+    adhd: { label: 'TDAH (Experimental)', description: 'Super focus + pausar animaciones' },
+    dyslexia: { label: 'Dislexia (Experimental)', description: 'Fuente dislexia + espaciado' },
   },
 };

@@ -28,21 +28,21 @@ const profiles: Profile[] = [
     get label() { return LANG.profileData.lowVision.label; },
     icon: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>',
     get description() { return LANG.profileData.lowVision.description; },
-    toggles: { contrast: true, textSize: 2, largeCursor: true },
+    toggles: { contrast: true, textSize: 2 },
   },
   {
     id: 'adhd',
     get label() { return LANG.profileData.adhd.label; },
     icon: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>',
     get description() { return LANG.profileData.adhd.description; },
-    toggles: { superFocus: true, animations: true, highlightTitles: true },
+    toggles: { superFocus: true, animations: true },
   },
   {
     id: 'dyslexia',
     get label() { return LANG.profileData.dyslexia.label; },
     icon: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
     get description() { return LANG.profileData.dyslexia.description; },
-    toggles: { dyslexiaFont: true, spacing: true, readingGuide: true },
+    toggles: { dyslexiaFont: true, spacing: true },
   },
 ];
 
