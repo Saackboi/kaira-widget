@@ -126,14 +126,26 @@ describe('KAIRA Widget', () => {
 });
 
 describe('Profiles', () => {
-  it('renders profile tiles', () => {
+  it('renders experimental profile tiles in EN and ES', () => {
     const root = getWidgetRoot()!;
     const panel = root.getElementById('kaira-panel') as HTMLDivElement;
-    expect(panel.textContent).toContain('Profiles');
-    expect(panel.textContent).toContain('Seizure');
-    expect(panel.textContent).toContain('Low Vision');
-    expect(panel.textContent).toContain('ADHD');
-    expect(panel.textContent).toContain('Dyslexia');
+    expect(panel.textContent).toContain('Profiles (Experimental)');
+    expect(panel.textContent).toContain('Seizure (Experimental)');
+    expect(panel.textContent).toContain('Low Vision (Experimental)');
+    expect(panel.textContent).toContain('ADHD (Experimental)');
+    expect(panel.textContent).toContain('Dyslexia (Experimental)');
+
+    const langSelect = root.querySelector('.kw-lang') as HTMLSelectElement;
+    langSelect.value = 'es';
+    langSelect.dispatchEvent(new Event('change'));
+    expect(panel.textContent).toContain('Perfiles (Experimental)');
+    expect(panel.textContent).toContain('Convulsiones (Experimental)');
+    expect(panel.textContent).toContain('Baja Visión (Experimental)');
+    expect(panel.textContent).toContain('TDAH (Experimental)');
+    expect(panel.textContent).toContain('Dislexia (Experimental)');
+
+    langSelect.value = 'en';
+    langSelect.dispatchEvent(new Event('change'));
   });
 
   it('renders reset all button', () => {
@@ -154,6 +166,7 @@ describe('Profiles', () => {
     expect(document.documentElement.style.fontSize).toBe('18.75px');
     expect(root.querySelector('.kw-tsize-disp')?.textContent).toBe('2/3');
     expect(document.documentElement.classList.contains('kaira-contrast')).toBe(true);
+    expect(document.documentElement.classList.contains('kaira-large-cursor')).toBe(false);
 
     adhd.click();
     expect(document.documentElement.style.fontSize).toBe('15px');
@@ -169,7 +182,7 @@ describe('Profiles', () => {
     document.documentElement.style.fontSize = '';
   });
 
-  it('enables Super Focus, Pause Animations, and Highlight Titles for ADHD profile', () => {
+  it('enables simplified Super Focus and Pause Animations for ADHD profile without Highlight Titles', () => {
     const root = getWidgetRoot()!;
     const adhd = root.querySelector('[data-profile="adhd"]') as HTMLButtonElement;
     const superFocusTile = root.querySelector('[data-control="superFocus"]') as HTMLButtonElement;
@@ -178,7 +191,7 @@ describe('Profiles', () => {
     adhd.click();
     expect(document.documentElement.classList.contains('kaira-super-focus')).toBe(true);
     expect(document.documentElement.classList.contains('kaira-paused')).toBe(true);
-    expect(document.documentElement.classList.contains('kaira-highlight-titles')).toBe(true);
+    expect(document.documentElement.classList.contains('kaira-highlight-titles')).toBe(false);
     expect(document.documentElement.classList.contains('kaira-highlight-links')).toBe(false);
     expect(superFocusTile.getAttribute('aria-pressed')).toBe('true');
     expect(document.getElementById('kaira-focus-overlay')).not.toBeNull();
@@ -190,6 +203,27 @@ describe('Profiles', () => {
     reset.click();
     expect(document.documentElement.classList.contains('kaira-super-focus')).toBe(false);
     expect(document.getElementById('kaira-focus-overlay')).toBeNull();
+  });
+
+  it('enables simplified Dyslexia Font and Spacing for Dyslexia profile without Reading Guide', () => {
+    const root = getWidgetRoot()!;
+    const dyslexia = root.querySelector('[data-profile="dyslexia"]') as HTMLButtonElement;
+    const reset = root.querySelector('.kw-reset') as HTMLButtonElement;
+
+    dyslexia.click();
+    expect(document.documentElement.classList.contains('kaira-dyslexia-font')).toBe(true);
+    expect(document.body.classList.contains('kaira-spacing')).toBe(true);
+    expect(document.getElementById('kaira-reading-guide')).toBeNull();
+
+    const saved = JSON.parse(localStorage.getItem('kaira-prefs') || '{}');
+    expect(saved.activeProfile).toBe('dyslexia');
+    expect(saved.dyslexiaFont).toBe(true);
+    expect(saved.spacing).toBe(true);
+    expect(saved.readingGuide).toBe(false);
+
+    reset.click();
+    expect(document.documentElement.classList.contains('kaira-dyslexia-font')).toBe(false);
+    expect(document.body.classList.contains('kaira-spacing')).toBe(false);
   });
 
   it('clears activeProfile on manual control or text-size changes, but not on panel open or language switch', () => {
