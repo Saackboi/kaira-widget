@@ -850,6 +850,15 @@
   color: var(--kw-text-secondary);
 }
 
+/* ── Large viewport panel sizing (desktop) ── */
+@media (min-width: 1200px) and (min-height: 541px) {
+  #kaira-panel {
+    width: clamp(480px, 40vw, 560px);
+    max-height: min(calc(100vh - 64px), 780px);
+    max-height: min(calc(100dvh - 64px), 780px);
+  }
+}
+
 /* ── Mobile & short landscape responsive layout ── */
 @media (max-width: 768px) {
   #kaira-panel {
