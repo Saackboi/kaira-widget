@@ -4,33 +4,24 @@ A lightweight, embeddable accessibility widget that adds a floating toolbar to a
 
 ## Quick start
 
-Pin to a specific release artifact version (for example, `0.1.0`) and co-host the `dist/` files in the same directory so the self-hosted OpenDyslexic font files and large-cursor SVG resolve alongside `kaira.js`:
+Add KAIRA to your site with the hosted script:
 
 ```text
-/vendor/kaira/0.1.0/
-├── kaira.js
-├── kaira-cursor.svg
-├── OpenDyslexic-Regular.woff2
-├── OpenDyslexic-Bold.woff2
-└── OpenDyslexic-OFL.txt
+<script src="https://cdn.kairapanel.com/kaira.js" async></script>
 ```
 
-Embed the script from that pinned directory (unkeyed standalone install, or with `data-site-key` to fetch site theme configuration from `https://api.kaira.io`):
+Place the script before `</body>`. It initializes automatically and does not require a site key. For installations that need to serve assets from their own origin, download the release bundle and its companion font and cursor assets, then keep them together:
 
 ```html
-<!-- Unkeyed standalone install -->
-<script src="/vendor/kaira/0.1.0/kaira.js"></script>
-
-<!-- Keyed install (fetches site theme from api.kaira.io) -->
-<script src="/vendor/kaira/0.1.0/kaira.js" data-site-key="YOUR_SITE_KEY"></script>
+<script src="/vendor/kaira/1.1.0/kaira.js" async></script>
 ```
 
 No CSS imports or additional setup required — the widget injects everything it needs, and `OpenDyslexic` is loaded from the co-hosted `.woff2` files only when the Dyslexia Font control (or Dyslexia profile) is enabled.
 
 ### Content Security Policy (CSP)
 
-- **Default unkeyed install:** Makes **zero external requests** and works under a strict same-origin CSP (`default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'`) without `'unsafe-inline'` or nonces, using constructable `CSSStyleSheet` (`adoptedStyleSheets`) and the `FontFace` API (with automatic `<style>` fallback on legacy browsers).
-- **Optional keyed install (`data-site-key`):** Sends a `GET` request to `https://api.kaira.io/widget/theme?siteKey=...` to load custom theme tokens and an optional logo. If `connect-src 'self'` blocks that request (or the API is unreachable), the widget falls back cleanly to its built-in default theme. Sites using `data-site-key` that want remote theming under CSP should allow `https://api.kaira.io` in `connect-src` (and the custom logo's origin in `img-src`, if configured).
+- **Hosted script:** Allow `https://cdn.kairapanel.com` in your `script-src` CSP directive. The browser requests the script from that CDN when the page loads.
+- **Self-hosted script:** Allow `'self'` in `script-src`, `style-src`, `font-src`, and `img-src`; co-host the bundle with its font and cursor assets. The widget does not need `unsafe-inline` for its normal supported path.
 
 ## Features
 
