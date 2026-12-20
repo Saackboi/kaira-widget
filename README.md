@@ -12,27 +12,15 @@ Un widget de accesibilidad para que cada persona adapte la lectura y navegación
 <script src="https://kaira-widget.pages.dev/kaira.js" async></script>
 ```
 
-El botón del widget aparecerá automáticamente en la página.
+**2.** Guarda y publica la página. El widget aparecerá automáticamente.
 
-**2. Opcional:** añade la clave de tu sitio para cargar su tema personalizado:
+## Próximamente
 
-```html
-<script src="https://kaira-widget.pages.dev/kaira.js" data-site-key="TU_CLAVE" async></script>
-```
-
-Sin clave, KAIRA usa su tema azul predeterminado.
+Personalización del aspecto del widget para cada sitio.
 
 ## Funciones
 
-Ajuste de texto, contraste, espaciado, fuente OpenDyslexic, guía de lectura, cursor grande, pausa de animaciones, descripciones de imágenes y navegación por teclado. Incluye perfiles rápidos e interfaz en español e inglés.
-
-## Opciones básicas
-
-| Atributo | Uso |
-| :--- | :--- |
-| `data-site-key` | Clave opcional para cargar la configuración visual del sitio. |
-
-El idioma se detecta automáticamente y también puede cambiarse desde el widget.
+Ajuste de texto, contraste, espaciado, fuente OpenDyslexic, guía de lectura, cursor grande, pausa de animaciones, descripciones de imágenes y navegación por teclado. Incluye perfiles rápidos. El idioma se detecta automáticamente y puede cambiarse desde el widget.
 
 ## Licencia
 
