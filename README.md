@@ -20,7 +20,12 @@ Personalización del aspecto del widget para cada sitio.
 
 ## Funciones
 
-Ajuste de texto, contraste, espaciado, fuente OpenDyslexic, guía de lectura, cursor grande, pausa de animaciones, descripciones de imágenes y navegación por teclado. Incluye perfiles rápidos. El idioma se detecta automáticamente y puede cambiarse desde el widget.
+- **Texto y lectura:** ajusta el tamaño, el espaciado y la fuente; sigue cada línea con la guía de lectura.
+- **Contraste y visión:** cambia el contraste, la saturación o el tamaño del cursor.
+- **Navegación clara:** resalta enlaces y títulos, y muestra descripciones de imágenes.
+- **Menos movimiento:** pausa las animaciones de la página.
+- **Perfiles rápidos:** reúne varios ajustes para necesidades de lectura y visión.
+- **Español e inglés:** detecta el idioma del navegador y permite cambiarlo desde el widget.
 
 ## Licencia
 
