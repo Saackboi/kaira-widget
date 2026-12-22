@@ -25,7 +25,12 @@ function tileState(control: Control): [boolean, string] {
     : val === true || (typeof val === 'number' && val > 0);
   let badge = '';
   if (control.type === 'cycle') {
-    badge = String(val).charAt(0).toUpperCase() + String(val).slice(1);
+    if (control.id === 'saturation') {
+      const level = String(val) as keyof typeof LANG.saturationLevels;
+      badge = LANG.saturationLevels[level] ?? (String(val).charAt(0).toUpperCase() + String(val).slice(1));
+    } else {
+      badge = String(val).charAt(0).toUpperCase() + String(val).slice(1);
+    }
   } else if (typeof val === 'number' && val > 0) {
     badge = `${LANG.tileLevel} ${val}`;
   } else {

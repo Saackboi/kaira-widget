@@ -2,7 +2,7 @@
 
 import { PREFIX } from '../state';
 import { register } from './base';
-import { LANG } from '../lang';
+import { LANG, type LangPack } from '../lang';
 
 const TOOLTIP_ID = `${PREFIX}-img-tooltip`;
 const VIEWPORT_PAD = 8;
@@ -119,17 +119,20 @@ register({
     if (active) {
       if (cleanupTooltip) return;
       let activeImg: HTMLImageElement | null = null;
+      let lastLang: LangPack | null = null;
       let anchorMode = false;
 
       const hide = () => {
         activeImg = null;
+        lastLang = null;
         anchorMode = false;
         tooltip!.style.display = 'none';
       };
 
       const showForImage = (img: HTMLImageElement, clientX: number, clientY: number, anchored: boolean) => {
-        if (img !== activeImg) {
+        if (img !== activeImg || lastLang !== LANG) {
           activeImg = img;
+          lastLang = LANG;
           tooltip!.textContent = getImageDescription(img);
         }
         anchorMode = anchored;
