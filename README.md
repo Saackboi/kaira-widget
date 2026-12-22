@@ -1,8 +1,12 @@
-# KAIRA Widget
-
-Un widget de accesibilidad para que cada persona adapte la lectura y navegación de tu web a sus necesidades.
-
-![KAIRA Widget abierto sobre la página de prueba](demo/widget-preview.png)
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="src/assets/kaira-logo.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="src/assets/kaira-logo-light.svg" />
+    <img src="src/assets/kaira-logo-light.svg" alt="KAIRA Widget" width="320" />
+  </picture>
+  <p>Un widget de accesibilidad para que cada persona adapte la lectura y navegación de tu web a sus necesidades.</p>
+  <img src="demo/widget-demo.gif" alt="Demostración de KAIRA Widget activando Super Focus sobre la página de prueba" width="540" />
+</div>
 
 ## Instalación rápida
 
