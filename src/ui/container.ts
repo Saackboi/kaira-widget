@@ -2,7 +2,7 @@
 // All visual styles are in ui/styles.css.
 
 import { PREFIX, HINT_STORAGE_KEY, el, pref } from '../state';
-import { LANG } from '../lang';
+import { LANG, LANG_OPTIONS } from '../lang';
 import { sanitizeLogoUrl } from '../theme';
 import {
   clearSelectPopup,
@@ -341,10 +341,10 @@ export function buildPanel(currentLang: string, onLangChange: (code: string) => 
   const sel = document.createElement('select');
   sel.className = 'kw-lang';
   sel.setAttribute('aria-label', LANG.langSelectAriaLabel);
-  for (const o of [{ v: 'en', t: 'EN' }, { v: 'es', t: 'ES' }]) {
+  for (const o of LANG_OPTIONS) {
     const opt = document.createElement('option');
-    opt.value = o.v; opt.textContent = o.t;
-    if (o.v === currentLang) opt.selected = true;
+    opt.value = o.code; opt.textContent = o.label;
+    if (o.code === currentLang) opt.selected = true;
     sel.appendChild(opt);
   }
   sel.addEventListener('change', () => {
