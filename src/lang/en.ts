@@ -17,6 +17,7 @@ export interface LangPack {
   tileOff: string;
   tileOn: string;
   tileLevel: string;
+  saturationLevels: Record<'off' | 'low' | 'high', string>;
   noImageAlt: string;
   decorativeImage: string;
   controls: Record<string, string>;
@@ -42,6 +43,11 @@ export const BASE: LangPack = {
   tileOff: 'Off',
   tileOn: 'On',
   tileLevel: 'Nv',
+  saturationLevels: {
+    off: 'Off',
+    low: 'Low',
+    high: 'High',
+  },
   noImageAlt: '[Image without description]',
   decorativeImage: '[Decorative image]',
   controls: {

@@ -3,7 +3,7 @@
 import { pref, el, savePrefs, loadPrefs } from './state';
 import { registry } from './controls/base';
 import { applyTextSize } from './controls/text-size';
-import { LANG, setLang } from './lang';
+import { LANG, normalizeLang, resolveLang, setLang } from './lang';
 import { injectStyles } from './styles';
 import { sanitizeLogoUrl, sanitizeThemePayload } from './theme';
 import { buildContainer, buildButton, buildPanel, handleOutsideClick, handleKeyDown, syncLauncherLabel, scheduleShortcutHint } from './ui/container';
@@ -99,9 +99,10 @@ import './controls/profiles';
   }
 
   function handleLangChange(code: string): void {
-    if (code === (pref.lang || (navigator.language.startsWith('es') ? 'es' : 'en'))) return;
-    setLang(code);
-    pref.lang = code;
+    const nextLang = normalizeLang(code) ?? 'en';
+    if (nextLang === resolveLang(pref.lang)) return;
+    setLang(nextLang);
+    pref.lang = nextLang;
     savePrefs();
     syncLauncherLabel();
     if (el.panel) el.panel.setAttribute('aria-label', LANG.panelAriaLabel);
@@ -117,8 +118,8 @@ import './controls/profiles';
     loadPrefs();
 
     // Apply saved language, fall back to browser detection.
-    const initialLang = pref.lang || (navigator.language.startsWith('es') ? 'es' : 'en');
-    if (initialLang !== 'en') setLang(initialLang);
+    const initialLang = resolveLang(pref.lang);
+    setLang(initialLang);
 
     // Backdrop overlay — dims the page behind the widget when panel is open.
     const backdrop = document.createElement('div');
