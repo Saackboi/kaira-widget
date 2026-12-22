@@ -1047,7 +1047,122 @@ describe('Open/close motion, interruption, and CSP safety', () => {
     expect(stylesTs).not.toContain('transition:background-color');
     expect(stylesTs).toContain('contain:strict');
     expect(stylesTs).toContain('prefers-reduced-motion:reduce');
-    expect(stylesTs).toContain('kaira-paused{transition:none !important;}');
+    expect(stylesTs).toContain('kaira-paused{transition:none !important;will-change:auto !important;}');
+    expect(stylesTs).toContain('is-animating{will-change:opacity;}');
+  });
+
+  it('reduces shadow blur and avoids scale resampling on mobile while preserving desktop entrance and reduced motion', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const cssText = readFileSync(resolve(process.cwd(), 'src/ui/styles.css'), 'utf8');
+
+    // Desktop keeps corner scale entrance
+    expect(cssText).toContain('--kw-panel-from: translateY(8px) scale(0.96);');
+
+    // Mobile eliminates scale() resampling blur and tightens heavy 48px box-shadow blur
+    const mobileMatch = cssText.match(/@media\s*\(max-width:\s*768px\)\s*\{[\s\S]*?\n\}/);
+    expect(mobileMatch).not.toBeNull();
+    expect(mobileMatch![0]).toContain('--kw-panel-from: translate3d(0, 12px, 0);');
+    expect(mobileMatch![0]).toContain('transform: translate3d(0, 0, 0);');
+    expect(mobileMatch![0]).not.toContain('scale(');
+    expect(mobileMatch![0]).toContain('0 8px 16px -4px');
+    expect(mobileMatch![0]).not.toContain('48px');
+
+    // Transient compositor promotion is scoped to animating state and reset on reduced motion / pause
+    expect(cssText).toContain('#kaira-panel.kaira-panel--animating');
+    expect(cssText).toContain('#kaira-btn.is-animating');
+    const rmMatch = cssText.match(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?\n\}/);
+    expect(rmMatch).not.toBeNull();
+    expect(rmMatch![0]).toContain('#kaira-panel.kaira-panel--animating');
+    expect(rmMatch![0]).toContain('will-change: auto;');
+    expect(cssText.indexOf(rmMatch![0])).toBeGreaterThan(cssText.indexOf(mobileMatch![0]));
+    expect(cssText).toContain('will-change: auto !important;');
+  });
+
+  it('primes first open transiently, clears animating state on settle, and handles rapid interrupt/reopen and reduced motion', () => {
+    const root = getWidgetRoot()!;
+    const btn = root.getElementById('kaira-btn') as HTMLButtonElement;
+    const panel = root.getElementById('kaira-panel') as HTMLDivElement;
+    const closeBtn = root.querySelector('.kw-close') as HTMLButtonElement;
+    const animTile = root.querySelector('[data-control="animations"]') as HTMLButtonElement;
+    const backdrop = document.getElementById('kaira-backdrop') as HTMLDivElement;
+
+    vi.useFakeTimers();
+    const origMatchMedia = window.matchMedia;
+    try {
+      // Ensure closed starting state
+      if (panel.classList.contains('kaira-panel--open')) closeBtn.click();
+      vi.advanceTimersByTime(500);
+      expect(panel.classList.contains('kaira-panel--animating')).toBe(false);
+
+      // Pointerdown primes layers before click, and cleans up if tap is aborted without click
+      btn.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      expect(panel.classList.contains('kaira-panel--animating')).toBe(true);
+      expect(btn.classList.contains('is-animating')).toBe(true);
+      expect(backdrop.classList.contains('is-animating')).toBe(true);
+      vi.advanceTimersByTime(600);
+      expect(panel.classList.contains('kaira-panel--animating')).toBe(false);
+
+      // Open -> animating classes are active during transition, then clear once settled
+      btn.click();
+      expect(panel.classList.contains('kaira-panel--open')).toBe(true);
+      expect(panel.classList.contains('kaira-panel--animating')).toBe(true);
+      vi.advanceTimersByTime(280);
+      expect(panel.classList.contains('kaira-panel--animating')).toBe(false);
+      expect(btn.classList.contains('is-animating')).toBe(false);
+      expect(backdrop.classList.contains('is-animating')).toBe(false);
+
+      // Rapid interrupt/reopen: close -> partial tick -> reopen -> partial tick -> settle
+      closeBtn.click();
+      expect(panel.classList.contains('kaira-panel--open')).toBe(false);
+      expect(panel.classList.contains('kaira-panel--animating')).toBe(true);
+      vi.advanceTimersByTime(100);
+      btn.click();
+      expect(panel.classList.contains('kaira-panel--open')).toBe(true);
+      expect(panel.classList.contains('kaira-panel--animating')).toBe(true);
+      // Old close timer at +100ms (200ms total) must NOT clear the active reopen transition
+      vi.advanceTimersByTime(120);
+      expect(panel.classList.contains('kaira-panel--animating')).toBe(true);
+      // Reopen settles cleanly at >= 280ms
+      vi.advanceTimersByTime(180);
+      expect(panel.classList.contains('kaira-panel--animating')).toBe(false);
+
+      // Toggling Pause Animations mid-transition clears animating state immediately
+      closeBtn.click();
+      expect(panel.classList.contains('kaira-panel--animating')).toBe(true);
+      animTile.click();
+      expect(panel.classList.contains('kaira-panel--animating')).toBe(false);
+      btn.click();
+      expect(panel.classList.contains('kaira-panel--open')).toBe(true);
+      expect(panel.classList.contains('kaira-panel--animating')).toBe(false);
+      animTile.click();
+      closeBtn.click();
+      vi.advanceTimersByTime(300);
+
+      // prefers-reduced-motion: reduce skips transient animating classes on open/close
+      window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+        matches: query === '(prefers-reduced-motion: reduce)',
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+      })) as unknown as typeof window.matchMedia;
+
+      btn.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      expect(panel.classList.contains('kaira-panel--animating')).toBe(false);
+      btn.click();
+      expect(panel.classList.contains('kaira-panel--open')).toBe(true);
+      expect(panel.classList.contains('kaira-panel--animating')).toBe(false);
+      closeBtn.click();
+      expect(panel.classList.contains('kaira-panel--open')).toBe(false);
+      expect(panel.classList.contains('kaira-panel--animating')).toBe(false);
+    } finally {
+      window.matchMedia = origMatchMedia;
+      vi.useRealTimers();
+    }
   });
 
   it('maintains DOM, ARIA, backdrop, and focus state across rapid open/close interruptions', () => {
