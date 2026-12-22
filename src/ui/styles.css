@@ -260,6 +260,11 @@
     visibility 0s linear 140ms;
 }
 
+#kaira-panel.kaira-panel--animating,
+#kaira-btn.is-animating {
+  will-change: transform, opacity;
+}
+
 #kaira-panel.kaira-panel--open {
   transform: translateY(0) scale(1);
   opacity: 1;
@@ -861,6 +866,10 @@
 
 /* ── Mobile & short landscape responsive layout ── */
 @media (max-width: 768px) {
+  #kaira-container {
+    --kw-panel-from: translate3d(0, 12px, 0);
+  }
+
   #kaira-panel {
     position: fixed;
     left: 0;
@@ -870,7 +879,15 @@
     width: min(calc(100vw - 24px), 480px);
     max-height: calc(100vh - 32px);
     max-height: calc(100dvh - 32px);
+    box-shadow:
+      0 8px 16px -4px rgba(17, 24, 39, 0.14),
+      0 1px 4px rgba(17, 24, 39, 0.08),
+      0 0 0 1px rgba(17, 24, 39, 0.04);
     transform-origin: bottom center;
+  }
+
+  #kaira-panel.kaira-panel--open {
+    transform: translate3d(0, 0, 0);
   }
 
   .kw-close,
@@ -993,6 +1010,11 @@
       visibility 0s linear 120ms;
   }
 
+  #kaira-panel.kaira-panel--animating,
+  #kaira-btn.is-animating {
+    will-change: auto;
+  }
+
   #kaira-btn,
   #kaira-btn.is-hidden,
   #kaira-btn:active,
@@ -1029,4 +1051,5 @@
 #kaira-container.kaira-paused *::after {
   animation: none !important;
   transition: none !important;
+  will-change: auto !important;
 }

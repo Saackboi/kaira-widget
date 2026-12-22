@@ -1,7 +1,7 @@
 import { PREFIX, el } from '../state';
 import { register } from './base';
 import { LANG } from '../lang';
-import { dismissShortcutHint } from '../ui/container';
+import { dismissShortcutHint, clearPanelTransition } from '../ui/container';
 
 register({
   id: 'animations',
@@ -19,7 +19,10 @@ register({
   ].join('\n'),
   apply(on: boolean | string) {
     const active = !!on;
-    if (active) dismissShortcutHint();
+    if (active) {
+      dismissShortcutHint();
+      clearPanelTransition();
+    }
     document.documentElement.classList.toggle(`${PREFIX}-paused`, active);
     if (el.container) el.container.classList.toggle(`${PREFIX}-paused`, active);
     if (el.backdrop) el.backdrop.classList.toggle(`${PREFIX}-paused`, active);

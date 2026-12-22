@@ -15,11 +15,16 @@ import {
 
 const HINT_START_DELAY_MS = 350;
 const HINT_VISIBLE_MS = 3200;
+const PANEL_OPEN_TRANSITION_MS = 280;
+const PANEL_CLOSE_TRANSITION_MS = 200;
+const PANEL_PRIME_IDLE_MS = 600;
 
 let lastFocusedTrigger: HTMLElement | null = null;
 let hintScheduledOrShown = false;
 let hintStartTimer: number | null = null;
 let hintCollapseTimer: number | null = null;
+let transitionCleanupTimer: number | null = null;
+let transitionToken = 0;
 
 export function isMacPlatform(): boolean {
   if (typeof navigator === 'undefined') return false;
@@ -133,6 +138,48 @@ export function scheduleShortcutHint(): void {
   }, HINT_START_DELAY_MS);
 }
 
+function setAnimatingClasses(active: boolean): void {
+  el.panel?.classList.toggle(`${PREFIX}-panel--animating`, active);
+  el.btn?.classList.toggle('is-animating', active);
+  el.backdrop?.classList.toggle('is-animating', active);
+}
+
+export function clearPanelTransition(): void {
+  transitionToken += 1;
+  if (transitionCleanupTimer !== null) {
+    clearTimeout(transitionCleanupTimer);
+    transitionCleanupTimer = null;
+  }
+  setAnimatingClasses(false);
+}
+
+function scheduleTransitionCleanup(token: number, delayMs: number): void {
+  if (transitionCleanupTimer !== null) {
+    clearTimeout(transitionCleanupTimer);
+  }
+  transitionCleanupTimer = window.setTimeout(() => {
+    if (token !== transitionToken) return;
+    transitionCleanupTimer = null;
+    setAnimatingClasses(false);
+  }, delayMs);
+}
+
+function startPanelTransition(delayMs: number): void {
+  if (prefersReducedMotion() || pref.animations) {
+    clearPanelTransition();
+    return;
+  }
+  transitionToken += 1;
+  const token = transitionToken;
+  setAnimatingClasses(true);
+  scheduleTransitionCleanup(token, delayMs);
+}
+
+function primePanelMotion(): void {
+  if (isPanelOpen()) return;
+  startPanelTransition(PANEL_PRIME_IDLE_MS);
+}
+
 export function isPanelOpen(): boolean {
   return !!el.panel?.classList.contains(`${PREFIX}-panel--open`);
 }
@@ -141,6 +188,7 @@ export function openPanel(): void {
   if (!el.panel || !el.btn || isPanelOpen()) return;
 
   dismissShortcutHint();
+  startPanelTransition(PANEL_OPEN_TRANSITION_MS);
 
   const shadowRoot = el.panel.getRootNode() as ShadowRoot | Document;
   const shadowActive = 'activeElement' in shadowRoot ? (shadowRoot.activeElement as HTMLElement | null) : null;
@@ -172,6 +220,7 @@ export function openPanel(): void {
 export function closePanel(restoreFocus = true): void {
   if (!el.panel || !el.btn || !isPanelOpen()) return;
   clearSelectPopup();
+  startPanelTransition(PANEL_CLOSE_TRANSITION_MS);
 
   const shadowRoot = el.panel.getRootNode() as ShadowRoot | Document;
   const focusWasInside =
@@ -301,6 +350,7 @@ export function buildButton(): HTMLButtonElement {
 
   b.appendChild(iconWrap);
   b.appendChild(hintWrap);
+  b.addEventListener('pointerdown', primePanelMotion, { passive: true });
   b.addEventListener('click', togglePanel);
   return b;
 }
@@ -315,6 +365,27 @@ export function buildPanel(currentLang: string, onLangChange: (code: string) => 
   p.setAttribute('tabindex', '-1');
   p.setAttribute('inert', '');
   p.setAttribute('aria-hidden', 'true');
+
+  const handlePanelTransitionEnd = (e: TransitionEvent) => {
+    if (e.target !== p) return;
+    if (e.propertyName !== 'transform' && e.propertyName !== 'opacity') return;
+    if (typeof p.getAnimations === 'function') {
+      if (p.getAnimations().some((anim) => anim.playState === 'running')) return;
+      clearPanelTransition();
+      return;
+    }
+    if (e.propertyName === 'transform') {
+      clearPanelTransition();
+    }
+  };
+  p.addEventListener('transitionend', handlePanelTransitionEnd);
+  p.addEventListener('transitioncancel', (e) => {
+    if (e.target !== p) return;
+    if (typeof p.getAnimations === 'function' && p.getAnimations().some((anim) => anim.playState === 'running')) {
+      return;
+    }
+    clearPanelTransition();
+  });
 
   // Header.
   const hdr = document.createElement('div');

@@ -8,8 +8,9 @@ const GLOBAL_STYLE_ID = `${PREFIX}-styles-global`;
 const BACKDROP_CSS = [
   `#${PREFIX}-backdrop{position:fixed;inset:0;background-color:rgba(17,24,39,0.32);opacity:0;z-index:999998;pointer-events:none;visibility:hidden;contain:strict;transition:opacity 140ms cubic-bezier(0.4,0,1,1),visibility 0s linear 140ms;}`,
   `#${PREFIX}-backdrop.is-open{opacity:1;pointer-events:auto;visibility:visible;transition:opacity 200ms cubic-bezier(0.16,1,0.3,1),visibility 0s linear 0s;}`,
-  `@media (prefers-reduced-motion:reduce){#${PREFIX}-backdrop{transition:opacity 120ms ease-out,visibility 0s linear 120ms;}#${PREFIX}-backdrop.is-open{transition:opacity 120ms ease-out,visibility 0s linear 0s;}}`,
-  `#${PREFIX}-backdrop.kaira-paused{transition:none !important;}`,
+  `#${PREFIX}-backdrop.is-animating{will-change:opacity;}`,
+  `@media (prefers-reduced-motion:reduce){#${PREFIX}-backdrop{transition:opacity 120ms ease-out,visibility 0s linear 120ms;}#${PREFIX}-backdrop.is-open{transition:opacity 120ms ease-out,visibility 0s linear 0s;}#${PREFIX}-backdrop.is-animating{will-change:auto;}}`,
+  `#${PREFIX}-backdrop.kaira-paused{transition:none !important;will-change:auto !important;}`,
   `#${PREFIX}-filter-overlay{position:fixed;inset:0;pointer-events:none;z-index:999996;display:none;}`,
 ].join('\n');
 
