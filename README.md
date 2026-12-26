@@ -5,7 +5,8 @@
     <img src="src/assets/kaira-logo-light.svg" alt="KAIRA Widget" width="320" />
   </picture>
   <p><a href="#english">English</a> · <a href="#français">Français</a> · <a href="#português">Português</a> · <a href="#español">Español</a></p>
-  <p>Un widget de accesibilidad que permite a cada persona adaptar la lectura, el contraste y la navegación.</p>
+  <p>KAIRA es un widget de accesibilidad web gratuito y de código abierto que permite a cada persona adaptar la lectura, el contraste y la navegación.</p>
+  <p>Un proyecto de <a href="https://orizonteam.tech/">Orizon Team</a>, liderado por <a href="https://kojidev.me/">Koji (kojidev)</a> (<a href="https://github.com/Saackboi">Saackboi en GitHub</a>).</p>
   <p><a href="#instalación-rápida">Instalación rápida</a> · <a href="#funciones">Funciones</a> · <a href="https://kairapanel.com/docs/privacidad/">Privacidad</a> · <a href="https://kairapanel.com/docs/compatibilidad/">Compatibilidad</a></p>
   <img src="demo/widget-demo.gif" alt="Demostración de KAIRA Widget activando Super Focus sobre una página" width="540" />
 </div>
@@ -33,7 +34,9 @@ El script se carga desde el CDN de KAIRA. Revisa la [política de privacidad](ht
 
 ## English
 
-KAIRA is an accessibility widget that lets each visitor adjust reading, contrast and navigation on your site.
+KAIRA is a free, open-source web accessibility widget that lets each visitor adjust reading, contrast and navigation on your site.
+
+Developed by [Orizon Team](https://orizonteam.tech/), with [Koji (kojidev)](https://kojidev.me/) leading the project ([Saackboi on GitHub](https://github.com/Saackboi)).
 
 **Quick install:** add this before `</body>` and publish your page:
 
@@ -45,7 +48,9 @@ The widget initializes automatically. Review [privacy](https://kairapanel.com/do
 
 ## Français
 
-KAIRA est un widget d’accessibilité qui permet à chaque visiteur d’adapter la lecture, le contraste et la navigation sur votre site.
+KAIRA est un widget d’accessibilité web gratuit et open source qui permet à chaque visiteur d’adapter la lecture, le contraste et la navigation sur votre site.
+
+Développé par [Orizon Team](https://orizonteam.tech/), sous la direction de [Koji (kojidev)](https://kojidev.me/) ([Saackboi sur GitHub](https://github.com/Saackboi)).
 
 **Installation rapide :** ajoutez ce script avant `</body>`, puis publiez votre page :
 
@@ -57,7 +62,9 @@ Le widget se lance automatiquement. Consultez les pages [confidentialité](https
 
 ## Português
 
-KAIRA é um widget de acessibilidade que permite a cada visitante adaptar a leitura, o contraste e a navegação no seu site.
+KAIRA é um widget de acessibilidade web gratuito e de código aberto que permite a cada visitante adaptar a leitura, o contraste e a navegação no seu site.
+
+Desenvolvido pela [Orizon Team](https://orizonteam.tech/), sob a liderança de [Koji (kojidev)](https://kojidev.me/) ([Saackboi no GitHub](https://github.com/Saackboi)).
 
 **Instalação rápida:** adicione este script antes de `</body>` e publique a página:
 
